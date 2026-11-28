@@ -211,6 +211,21 @@
   .alum-print .alum-profile th, .alum-print .alum-profile td { padding: 2px 6px !important; }
   .alum-print .alum-total-grand b { font-size: 16px !important; }
 }
+/* ===== حشو الكلادينج / الفايبر ===== */
+.alum-cladrow { border:1px solid #e2dbd2; border-radius:10px; padding:8px 10px; margin-bottom:8px; background:#fff; }
+.alum-clad-head { font-size:14px; font-weight:600; color:#2e5b4f; margin-bottom:6px; }
+.alum-clad-prev { margin-top:6px; }
+.alum-board { margin:12px 0 16px; }
+.alum-board-svg { width:100%; height:auto; display:block; border-radius:6px; }
+.alum-board-cap { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:#6b625e; margin:0 0 4px; }
+.alum-legend { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:#4a4441; margin:4px 0 8px; }
+.alum-legend span { display:inline-flex; align-items:center; gap:4px; }
+.alum-legend i { width:10px; height:10px; border-radius:2px; display:inline-block; border:1px solid #cfc7bd; }
+@media print {
+  .alum-print .alum-board { break-inside: avoid; page-break-inside: avoid; }
+  .alum-print .alum-board-svg { width:100%; max-width:180mm; }
+}
+
 </style>
 </head>
 <body>
@@ -245,6 +260,17 @@
     <button class="alum-btn-primary" id="alum-pdf-btn" type="button">تصدير PDF</button>
   </div>
 
+  <h2>حشو الكلادينج / الفايبر</h2>
+  <p class="alum-caption">الحشو بيتحسب أوتوماتيك من مقاسات كل وحدة: سطحية وأرضية، جوانب، فواصل، وضلف دبل فايبر. وبيتوزع على ألواح ١٣٠×٢٨٠ سم بأقل خسارة، ومعاه رسم لكل لوح.</p>
+  <div class="alum-fields">
+    <div class="alum-field"><label>عرض اللوح (سم)</label><input id="s-boardW" inputmode="decimal"></div>
+    <div class="alum-field"><label>طول اللوح (سم)</label><input id="s-boardL" inputmode="decimal"></div>
+    <div class="alum-field"><label>هالك قص اللوح (سم)</label><input id="s-cladKerf" inputmode="decimal"></div>
+    <div class="alum-field"><label>فرق الحشو عن مقاس الألوميتال (سم)</label><input id="s-cladGap" inputmode="decimal"></div>
+    <div class="alum-field"><label>أوجه الضلفة (عدد)</label><input id="s-cladDoorFaces" inputmode="numeric"></div>
+  </div>
+  <div id="alum-clad"></div>
+
   <h2>شبابيك وأبواب PS صغير</h2>
   <div id="alum-ps"></div>
 
@@ -253,7 +279,7 @@
 
   <div id="alum-results"></div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 9</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 12</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -553,7 +579,7 @@ function alumCompute(state, s) {
 // ================== الحالة والتخزين ==================
 var ALUM_STORE_KEY = 'alumetal-calc.v8';
 var alumDefaultState = {
-  settings: { stockLen: '600', handleStock: '300', connector: '2.5', extraConn: '0', extraDrawerW: '0', extraDrawerD: '0', extraKerf: '0', screenQty: '1', useOffcuts: '1', minOffcut: '50' },
+  settings: { stockLen: '600', handleStock: '300', connector: '2.5', extraConn: '0', extraDrawerW: '0', extraDrawerD: '0', extraKerf: '0', screenQty: '1', useOffcuts: '1', minOffcut: '50', boardW: '130', boardL: '280', cladKerf: '0.3', cladGap: '0.2', cladDoorFaces: '2' },
   inv: {},
   invCommit: null,
   units: [],
@@ -586,6 +612,11 @@ function alumLoad() {
         ['extraConn', 'extraDrawerW', 'extraDrawerD', 'extraKerf'].forEach(function (k) { if (s.settings[k] == null) s.settings[k] = '0'; });
         if (s.settings.useOffcuts == null) s.settings.useOffcuts = '1';
         if (s.settings.minOffcut == null) s.settings.minOffcut = '50';
+        if (s.settings.boardW == null) s.settings.boardW = '130';
+        if (s.settings.boardL == null) s.settings.boardL = '280';
+        if (s.settings.cladKerf == null) s.settings.cladKerf = '0.3';
+        if (s.settings.cladGap == null) s.settings.cladGap = '0.2';
+        if (s.settings.cladDoorFaces == null) s.settings.cladDoorFaces = '2';
         ['drawerDeduct', 'drawerDepthDeduct', 'kerf'].forEach(function (k) { delete s.settings[k]; });
         if (!s.inv || typeof s.inv !== 'object') s.inv = {};
         if (s.invCommit === undefined) s.invCommit = null;
@@ -737,11 +768,11 @@ function alumRenderUnits() {
     if (!u.collapsed) {
       var body = alumEl('div', 'alum-unit-body');
       var grid = alumEl('div', 'alum-fields');
-      grid.appendChild(alumField('اسم الوحدة', u.name, function (v) { u.name = v; headText.querySelector('.alum-unit-title').textContent = v || ('وحدة ' + (i + 1)); alumSave(); alumRenderResults(); }));
+      grid.appendChild(alumField('اسم الوحدة', u.name, function (v) { u.name = v; headText.querySelector('.alum-unit-title').textContent = v || ('وحدة ' + (i + 1)); var cn = document.getElementById('alum-clad-name-' + i); if (cn) cn.textContent = v || ('وحدة ' + (i + 1)); alumSave(); alumRenderResults(); }));
       grid.appendChild(alumField('العرض الكلي (سم)', u.width, function (v) { u.width = v; alumSave(); alumRenderResults(); }, true));
       grid.appendChild(alumField('الارتفاع (سم)', u.height, function (v) { u.height = v; alumSave(); alumRenderResults(); }, true));
       grid.appendChild(alumField('العمق (سم)', u.depth, function (v) { u.depth = v; alumSave(); alumRefreshDrawerHints(); alumRenderResults(); }, true));
-      grid.appendChild(alumField('عدد الفواصل', u.partitions, function (v) { u.partitions = v; alumSave(); alumRenderResults(); }, true));
+      grid.appendChild(alumField('عدد الفواصل', u.partitions, function (v) { u.partitions = v; var cw = document.getElementById('alum-clad-div-' + i); if (cw && u.cladDiv == null) cw.querySelector('input').value = v; alumSave(); alumRenderResults(); }, true));
       body.appendChild(grid);
 
       // الضلف: عرض × ارتفاع × عدد + عادي/بلت إن
@@ -779,6 +810,7 @@ function alumRenderUnits() {
     }
     host.appendChild(box);
   });
+  alumRenderClad();
 }
 
 // قسم شبابيك وأبواب PS — الحقول بتتغير حسب النوع
@@ -1029,6 +1061,7 @@ function alumResultsLocked() {
 function alumRenderResults() {
   var oh = document.getElementById('alum-offcuts');
   if (!(oh && oh.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) alumRenderOffcuts();
+  alumRefreshCladPreviews();
   var host = document.getElementById('alum-results');
   host.innerHTML = '';
   if (alumResultsLocked()) {
@@ -1086,6 +1119,7 @@ function alumRenderResults() {
   alumProfileSection(host, 'PS باكيتا', r.psBakita, null, '#a05a8a');
   alumProfileSection(host, 'عود الجلسة', r.psJalsa, null, '#7a8a5a');
   alumGlassSection(host, r.glass);
+  alumCladSection(host, alumCladPieces(s, alumCladSettings()), alumCladSettings(), s);
 }
 
 
@@ -1237,6 +1271,435 @@ function alumRenderOffcuts() {
 }
 
 
+
+// ================== حشو الكلادينج / الفايبر ==================
+// القواعد: الحشو أصغر من مقاس الوحدة بـ (عظم × 2 + فرق) في كل اتجاه.
+// سطحية/أرضية: (العرض − خصم) × (العمق − خصم)، عدد 2.
+// جوانب: (الارتفاع − خصم) × (العمق − خصم)، عدد 2.
+// فواصل: نفس مقاس الجانب، عدد = عدد الفواصل.
+// ضلف دبل فايبر: (عرض الضلفة − فرق) × (ارتفاع الضلفة − فرق)، قطعتين لكل ضلفة (وشين).
+var ALUM_CLAD_COLORS = { tb: '#9ec9ab', side: '#a8c0e0', div: '#cbb9e0', back: '#dcc9a4', door: '#f0c194' };
+var ALUM_CLAD_NAMES = { tb: 'سطحية/أرضية', side: 'جانب', div: 'فاصل', back: 'ضهرية', door: 'ضلفة دبل فايبر' };
+
+// أرقام المقاسات جوه جملة عربية بتتقلب في العرض، فبنعزلها باتجاه LTR
+function alumLtr(t) { return '\u202A' + t + '\u202C'; }
+function alumDim(w, h) { return alumLtr(alumFmt(w) + '×' + alumFmt(h)); }
+
+function alumCladSettings() {
+  var st = alumState.settings;
+  return {
+    boardW: alumToNum(st.boardW, 130),
+    boardL: alumToNum(st.boardL, 280),
+    kerf: Math.max(0, alumToNumAny(st.cladKerf, 0.3)),
+    gap: Math.max(0, alumToNumAny(st.cladGap, 0.2)),
+    faces: Math.max(1, Math.round(alumToNumAny(st.cladDoorFaces, 2)))
+  };
+}
+
+function alumCladPieces(s, cs) {
+  var pieces = [], notes = [];
+  (alumState.units || []).forEach(function (u, ui) {
+    if (u.clad === '0') return;
+    var w = alumNum(u.width), h = alumNum(u.height), d = alumNum(u.depth);
+    if (!(w > 0 && h > 0)) return;
+    var name = (u.name || '').trim() || ('وحدة ' + (ui + 1));
+    if (!(d > 0)) {
+      notes.push('«' + name + '»: مفيش عمق مكتوب، فحشوها مش داخل في الحساب.');
+      return;
+    }
+    var tb = alumCount(u.cladTB == null ? '2' : u.cladTB);
+    var sd = alumCount(u.cladSides == null ? '2' : u.cladSides);
+    var dv = alumCount(u.cladDiv == null ? u.partitions : u.cladDiv);
+    var pw = alumRound2(w - 2 * s.connector - cs.gap);
+    var ph = alumRound2(h - 2 * s.connector - cs.gap);
+    var pd = alumRound2(d - 2 * s.connector - cs.gap);
+    if (tb > 0) {
+      if (pw > 0 && pd > 0) pieces.push({ ui: ui, key: 'tb', label: ALUM_CLAD_NAMES.tb, unit: name, w: pw, h: pd, qty: tb });
+      else notes.push('«' + name + '»: مقاس السطحية والأرضية طلع صفر أو أقل — راجع العرض والعمق.');
+    }
+    if (sd > 0) {
+      if (ph > 0 && pd > 0) pieces.push({ ui: ui, key: 'side', label: ALUM_CLAD_NAMES.side, unit: name, w: ph, h: pd, qty: sd });
+      else notes.push('«' + name + '»: مقاس الجوانب طلع صفر أو أقل — راجع الارتفاع والعمق.');
+    }
+    if (dv > 0) {
+      var dwDiv = alumRound2(h - 2 * s.connector - (2 * s.connector + cs.gap));
+      var ddDiv = alumRound2(d - 2 * s.connector - cs.gap);
+      if (dwDiv > 0 && ddDiv > 0) pieces.push({ ui: ui, key: 'div', label: ALUM_CLAD_NAMES.div, unit: name, w: dwDiv, h: ddDiv, qty: dv });
+      else notes.push('«' + name + '»: مقاس الفواصل طلع صفر أو أقل — راجع الارتفاع والعمق.');
+    }
+    var bk = alumCount(u.cladBack == null ? '1' : u.cladBack);
+    if (bk > 0) {
+      var bwB = alumRound2(w - 1), bhB = alumRound2(h - 1);
+      if (bwB > 0 && bhB > 0) pieces.push({ ui: ui, key: 'back', label: ALUM_CLAD_NAMES.back, unit: name, w: bwB, h: bhB, qty: bk });
+      else notes.push('«' + name + '»: مقاس الضهرية طلع صفر أو أقل — راجع العرض والارتفاع.');
+    }
+    (u.doors || []).forEach(function (p) {
+      var dw = alumNum(p.w), dh = alumNum(p.h), n = alumCount(p.qty);
+      if (!(dw > 0 && dh > 0 && n > 0)) return;
+      var fw = alumRound2(dw - cs.gap), fh = alumRound2(dh - cs.gap);
+      if (fw > 0 && fh > 0) pieces.push({ ui: ui, key: 'door', label: cs.faces > 1 ? 'ضلفة دبل فايبر' : 'ضلفة فايبر', unit: name, w: fw, h: fh, qty: cs.faces * n });
+    });
+  });
+  return { pieces: pieces, notes: notes };
+}
+
+// توزيع القطع على ألواح: أكتر من ترتيب وأكتر من طريقة ملاءمة، وبنختار أقل عدد ألواح.
+// فيه ميزانية وقت عشان الحساب يفضل سريع وهو بيكتب.
+function alumPackTry(list, BW, BL, kerf, mode, split) {
+  var boards = [];
+  function sc(f, w, h) {
+    var lw = f.w - w, lh = f.h - h;
+    if (mode === 'baf') return (f.w * f.h - w * h) * 10000 + Math.min(lw, lh);
+    return Math.min(lw, lh) * 10000 + Math.max(lw, lh);
+  }
+  function commit(b, f, w, h, r) {
+    b.rects.push({ x: f.x, y: f.y, w: w, h: h, pw: r.w, ph: r.h, rot: Math.abs(w - r.w) > 1e-9, pi: r.pi });
+    b.used += r.w * r.h;
+    var idx = b.free.indexOf(f);
+    if (idx >= 0) b.free.splice(idx, 1);
+    if (split === 'guillotine') {
+      if (f.w - w > 1e-9) b.free.push({ x: f.x + w, y: f.y, w: f.w - w, h: h });
+      if (f.h - h > 1e-9) b.free.push({ x: f.x, y: f.y + h, w: f.w, h: f.h - h });
+    } else {
+      // MaxRects: اطرح المستطيل المستخدم من كل الفراغات المتقاطعة، وبعدين شيل الفراغات الداخلة في غيرها
+      var out = [];
+      b.free.forEach(function (fr) {
+        if (f.x >= fr.x + fr.w - 1e-9 || f.x + w <= fr.x + 1e-9 || f.y >= fr.y + fr.h - 1e-9 || f.y + h <= fr.y + 1e-9) { out.push(fr); return; }
+        if (f.x > fr.x + 1e-9) out.push({ x: fr.x, y: fr.y, w: f.x - fr.x, h: fr.h });
+        if (f.x + w < fr.x + fr.w - 1e-9) out.push({ x: f.x + w, y: fr.y, w: fr.x + fr.w - (f.x + w), h: fr.h });
+        if (f.y > fr.y + 1e-9) out.push({ x: fr.x, y: fr.y, w: fr.w, h: f.y - fr.y });
+        if (f.y + h < fr.y + fr.h - 1e-9) out.push({ x: fr.x, y: f.y + h, w: fr.w, h: fr.y + fr.h - (f.y + h) });
+      });
+      b.free = out.filter(function (r1, i1) {
+        for (var i2 = 0; i2 < out.length; i2++) {
+          if (i2 === i1) continue;
+          var o = out[i2];
+          if (r1.x >= o.x - 1e-9 && r1.y >= o.y - 1e-9 && r1.x + r1.w <= o.x + o.w + 1e-9 && r1.y + r1.h <= o.y + o.h + 1e-9) {
+            if (o.w * o.h > r1.w * r1.h + 1e-9 || (Math.abs(o.w * o.h - r1.w * r1.h) < 1e-9 && i2 < i1)) return false;
+          }
+        }
+        return true;
+      });
+    }
+  }
+  list.forEach(function (r) {
+    var ow = alumRound2(r.w + kerf), oh = alumRound2(r.h + kerf);
+    var best = null;
+    boards.forEach(function (b, bi) {
+      b.free.forEach(function (f, fi) {
+        if (ow <= f.w + 1e-9 && oh <= f.h + 1e-9) {
+          var v = sc(f, ow, oh);
+          if (!best || v < best.v - 1e-9) best = { bi: bi, fi: fi, w: ow, h: oh, v: v };
+        }
+        if (Math.abs(ow - oh) > 1e-9 && oh <= f.w + 1e-9 && ow <= f.h + 1e-9) {
+          var v2 = sc(f, oh, ow);
+          if (!best || v2 < best.v - 1e-9) best = { bi: bi, fi: fi, w: oh, h: ow, v: v2 };
+        }
+      });
+    });
+    if (best) { commit(boards[best.bi], boards[best.bi].free[best.fi], best.w, best.h, r); return; }
+    var nb = { rects: [], free: [{ x: 0, y: 0, w: BL, h: BW }], used: 0 };
+    boards.push(nb);
+    var f0 = nb.free[0];
+    var a = sc(f0, ow, oh), b2 = sc(f0, oh, ow);
+    if (oh <= f0.w + 1e-9 && ow <= f0.h + 1e-9 && b2 < a) commit(nb, f0, oh, ow, r);
+    else commit(nb, f0, ow, oh, r);
+  });
+  var big = 0;
+  boards.forEach(function (b) { b.free.forEach(function (f) { big = Math.max(big, f.w * f.h); }); });
+  return { boards: boards, bigLeft: big };
+}
+
+// بعد ما نلاقي أحسن توزيع، بنحاول نفضّى أي لوح ونحط قطعه في الباقي
+function alumDropBoards(res, BW, BL, kerf) {
+  var improved = true;
+  while (improved && res.boards.length > 1) {
+    improved = false;
+    for (var bi = res.boards.length - 1; bi >= 0 && !improved; bi--) {
+      var target = res.boards[bi];
+      var others = res.boards.filter(function (b, i) { return i !== bi; });
+      var free = others.map(function (b) { return b.free.map(function (f) { return { x: f.x, y: f.y, w: f.w, h: f.h }; }); });
+      var moves = [], ok = true;
+      target.rects.slice().sort(function (a, b) { return b.w * b.h - a.w * a.h; }).forEach(function (it) {
+        if (!ok) return;
+        var ow = alumRound2(it.pw + kerf), oh = alumRound2(it.ph + kerf);
+        var bf = null;
+        for (var i = 0; i < others.length; i++) {
+          for (var j = 0; j < free[i].length; j++) {
+            var f = free[i][j];
+            var opts = [[ow, oh], [oh, ow]];
+            for (var k = 0; k < 2; k++) {
+              var w = opts[k][0], h = opts[k][1];
+              if (w <= f.w + 1e-9 && h <= f.h + 1e-9) {
+                var v = Math.min(f.w - w, f.h - h) * 10000 + Math.max(f.w - w, f.h - h);
+                if (!bf || v < bf.v - 1e-9) bf = { i: i, f: f, w: w, h: h, v: v };
+              }
+            }
+          }
+        }
+        if (!bf) { ok = false; return; }
+        var fi = free[bf.i].indexOf(bf.f);
+        free[bf.i].splice(fi, 1);
+        if (bf.f.w - bf.w > 1e-9) free[bf.i].push({ x: bf.f.x + bf.w, y: bf.f.y, w: bf.f.w - bf.w, h: bf.h });
+        if (bf.f.h - bf.h > 1e-9) free[bf.i].push({ x: bf.f.x, y: bf.f.y + bf.h, w: bf.f.w, h: bf.f.h - bf.h });
+        moves.push({ i: bf.i, x: bf.f.x, y: bf.f.y, w: bf.w, h: bf.h, it: it });
+      });
+      if (!ok) continue;
+      moves.forEach(function (m) {
+        var b = others[m.i];
+        b.rects.push({ x: m.x, y: m.y, w: m.w, h: m.h, pw: m.it.pw, ph: m.it.ph, rot: Math.abs(m.w - m.it.pw) > 1e-9, pi: m.it.pi });
+        b.used += m.it.pw * m.it.ph;
+      });
+      others.forEach(function (b, i) { b.free = free[i]; });
+      res.boards = others;
+      improved = true;
+    }
+  }
+  return res;
+}
+
+function alumNow() { return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); }
+
+function alumPackBoards(pieces, BW, BL, kerf) {
+  var rects = [], tooBig = [], area = 0;
+  pieces.forEach(function (p, pi) {
+    var k = Math.floor(p.qty);
+    for (var i = 0; i < k; i++) rects.push({ pi: pi, w: p.w, h: p.h });
+    area += p.w * p.h * k;
+  });
+  var usable = rects.filter(function (r) {
+    var a = r.w + kerf, b = r.h + kerf;
+    var fit = (a <= BL + 1e-9 && b <= BW + 1e-9) || (b <= BL + 1e-9 && a <= BW + 1e-9);
+    if (!fit) tooBig.push(r);
+    return fit;
+  });
+  if (!usable.length) return { boards: [], tooBig: tooBig };
+  var lb = Math.ceil(area / (BW * BL) - 1e-9);
+  var sorts = [
+    function (a, b) { return (Math.max(b.w, b.h) - Math.max(a.w, a.h)) || (b.w * b.h - a.w * a.h); },
+    function (a, b) { return (b.w * b.h - a.w * a.h); },
+    function (a, b) { return (Math.min(b.w, b.h) - Math.min(a.w, a.h)) || (b.w * b.h - a.w * a.h); },
+    function (a, b) { return (b.h - a.h) || (b.w - a.w); },
+    function (a, b) { return (b.w - a.w) || (b.h - a.h); }
+  ];
+  var seed = 987654321;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  var best = null;
+  var t0 = alumNow();
+  var budget = 70;
+  function consider(res) {
+    if (!best || res.boards.length < best.boards.length ||
+        (res.boards.length === best.boards.length && res.bigLeft > best.bigLeft + 1e-6)) best = res;
+  }
+  function run(order, mode, split) { consider(alumPackTry(order, BW, BL, kerf, mode, split)); }
+  var done = false;
+  for (var si = 0; si < sorts.length && !done; si++) {
+    var order = usable.slice().sort(sorts[si]);
+    ['bssf', 'baf'].forEach(function (mode) {
+      if (done) return;
+      run(order, mode, 'maxrects');
+      if (best && best.boards.length <= lb) { done = true; return; }
+      run(order, mode, 'guillotine');
+      if (best && best.boards.length <= lb) done = true;
+    });
+    if (alumNow() - t0 > budget) done = true;
+  }
+  var restarts = usable.length > 50 ? 6 : (usable.length > 25 ? 20 : 40);
+  for (var k = 0; k < restarts && !done; k++) {
+    var a = usable.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    run(a, k % 2 ? 'baf' : 'bssf', k % 3 ? 'maxrects' : 'guillotine');
+    if (best && best.boards.length <= lb) done = true;
+    if (alumNow() - t0 > budget) done = true;
+  }
+  best = alumDropBoards(best, BW, BL, kerf);
+  best.boards.forEach(function (b) {
+    b.waste = alumRound2(BL * BW - b.used);
+    b.bigFree = null;
+    b.free.forEach(function (f) { if (!b.bigFree || f.w * f.h > b.bigFree.w * b.bigFree.h) b.bigFree = { w: f.w, h: f.h }; });
+  });
+  return { boards: best.boards, tooBig: tooBig };
+}
+
+function alumBoardSvg(b, pieces, BL, BW) {
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + BL + ' ' + BW);
+  svg.setAttribute('class', 'alum-board-svg');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  function add(tag, attrs, text) {
+    var e = document.createElementNS(ns, tag);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    svg.appendChild(e);
+    return e;
+  }
+  add('rect', { x: 0, y: 0, width: BL, height: BW, fill: '#f5f1ea', stroke: '#8a817e', 'stroke-width': 0.7 });
+  b.rects.forEach(function (r) {
+    var key = (pieces[r.pi] && pieces[r.pi].key) || '';
+    add('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: ALUM_CLAD_COLORS[key] || '#ddd', stroke: '#ffffff', 'stroke-width': 0.45 });
+    var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    var t = add('text', { x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 7, 'font-weight': 600, fill: '#2b2b2b', direction: 'ltr' },
+      alumFmt(r.pw) + '×' + alumFmt(r.ph));
+    t.setAttribute('style', 'direction:ltr;unicode-bidi:isolate');
+    if (r.h > r.w * 1.3) t.setAttribute('transform', 'rotate(-90 ' + cx + ' ' + cy + ')');
+  });
+  return svg;
+}
+
+function alumCladSection(host, cp, cs, s) {
+  if (!cp.pieces.length && !cp.notes.length) return;
+  var pack = alumPackBoards(cp.pieces, cs.boardW, cs.boardL, cs.kerf);
+  var qty = 0, area = 0;
+  cp.pieces.forEach(function (p) { qty += p.qty; area += p.w * p.h * p.qty; });
+  var nb = pack.boards.length;
+  var bArea = nb * cs.boardW * cs.boardL;
+  var waste = alumRound2(bArea - area);
+  var pct = bArea > 0 ? Math.round((waste / bArea) * 1000) / 10 : 0;
+
+  host.appendChild(alumEl('h2', null, 'حشو الكلادينج / الفايبر'));
+  host.appendChild(alumEl('p', 'alum-caption',
+    'اللوح ' + alumDim(cs.boardL, cs.boardW) + ' سم، والقطع بتتوزع عليه بأقل خسارة (مسموح تدوير القطعة). السطحية والجوانب أصغر من مقاس الوحدة بـ ' +
+    alumFmt(alumRound2(2 * s.connector + cs.gap)) + ' سم في كل اتجاه، والفاصل ناقص ' + alumFmt(alumRound2(2 * s.connector + cs.gap)) +
+    ' سم من مقاس الفاصل نفسه، والضهرية مقاس الوحدة ناقص 1 سم، والضلف بـ ' + alumFmt(cs.gap) + ' سم. هالك القص ' + alumFmt(cs.kerf) + ' سم لكل قصة.'));
+
+  var card = alumEl('div', 'alum-totals');
+  [['عدد قطع الحشو', String(qty)], ['عدد الألواح', nb ? (nb + ' لوح') : '—'], ['هالك الألواح', nb ? (alumFmt(waste) + ' سم² (' + pct + '%)') : '—']].forEach(function (f) {
+    var line = alumEl('div', 'alum-total-row');
+    line.appendChild(alumEl('span', null, f[0]));
+    line.appendChild(alumEl('b', null, f[1]));
+    card.appendChild(line);
+  });
+  host.appendChild(card);
+
+  var table = alumEl('table');
+  var hr = alumEl('tr');
+  ['القطعة', 'الوحدة', 'العرض (سم)', 'الطول (سم)', 'العدد'].forEach(function (t, i) {
+    hr.appendChild(alumEl('th', i >= 2 ? 'alum-num' : null, t));
+  });
+  table.appendChild(hr);
+  cp.pieces.forEach(function (p) {
+    var tr = alumEl('tr');
+    tr.appendChild(alumEl('td', null, p.label));
+    tr.appendChild(alumEl('td', null, p.unit));
+    tr.appendChild(alumEl('td', 'alum-num', alumFmt(p.w)));
+    tr.appendChild(alumEl('td', 'alum-num', alumFmt(p.h)));
+    tr.appendChild(alumEl('td', 'alum-num', String(p.qty)));
+    table.appendChild(tr);
+  });
+  host.appendChild(table);
+
+  if (pack.boards.length) {
+    host.appendChild(alumEl('h3', null, 'توزيع الحشو على الألواح'));
+    var legend = alumEl('div', 'alum-legend');
+    ['tb', 'side', 'div', 'back', 'door'].forEach(function (k) {
+      var sp = alumEl('span');
+      var sw = alumEl('i');
+      sw.style.background = ALUM_CLAD_COLORS[k];
+      sp.appendChild(sw);
+      sp.appendChild(document.createTextNode(ALUM_CLAD_NAMES[k]));
+      legend.appendChild(sp);
+    });
+    host.appendChild(legend);
+    pack.boards.forEach(function (b, i) {
+      var wrap = alumEl('div', 'alum-board');
+      var cap = alumEl('div', 'alum-board-cap');
+      cap.appendChild(alumEl('b', null, 'لوح ' + (i + 1) + ' — ' + alumDim(cs.boardL, cs.boardW)));
+      var bpct = Math.round((b.waste / (cs.boardW * cs.boardL)) * 1000) / 10;
+      cap.appendChild(alumEl('span', null, 'باقي ' + alumFmt(b.waste) + ' سم² (' + bpct + '%)'));
+      wrap.appendChild(cap);
+      wrap.appendChild(alumBoardSvg(b, cp.pieces, cs.boardL, cs.boardW));
+      if (b.bigFree && b.bigFree.w > 1 && b.bigFree.h > 1) {
+        wrap.appendChild(alumEl('div', 'alum-board-cap', 'أكبر قطعة باقية: ' + alumDim(alumRound2(b.bigFree.w), alumRound2(b.bigFree.h)) + ' سم'));
+      }
+      host.appendChild(wrap);
+    });
+  }
+  var bigSeen = {};
+  pack.tooBig.forEach(function (r) {
+    if (bigSeen[r.pi]) return;
+    bigSeen[r.pi] = 1;
+    var p = cp.pieces[r.pi];
+    host.appendChild(alumEl('div', 'alum-danger', 'قطعة حشو ' + alumDim(p.w, p.h) + ' (' + p.label + ' — ' + p.unit + ') أكبر من اللوح حتى بعد التدوير. راجع المقاسات أو مقاس اللوح.'));
+  });
+  if (cp.notes.length) {
+    var w = alumEl('div', 'alum-warn');
+    w.appendChild(alumEl('b', null, 'وحدات مش داخلة في حساب الحشو:'));
+    var ul = alumEl('ul');
+    cp.notes.forEach(function (m) { ul.appendChild(alumEl('li', null, m)); });
+    w.appendChild(ul);
+    host.appendChild(w);
+  }
+}
+
+function alumCladRow(u, i) {
+  var row = alumEl('div', 'alum-cladrow');
+  var head = alumEl('div', 'alum-clad-head');
+  head.id = 'alum-clad-name-' + i;
+  head.textContent = (u.name || '').trim() || ('وحدة ' + (i + 1));
+  row.appendChild(head);
+  var grid = alumEl('div', 'alum-fields');
+  grid.appendChild(alumSelectField('حشو كلادينج/فايبر', u.clad === '0' ? '0' : '1', [['1', 'نعم'], ['0', 'لا']], function (v) {
+    u.clad = v; alumSave(); alumRenderResults();
+  }));
+  grid.appendChild(alumField('سطحية وأرضية (عدد)', u.cladTB == null ? '2' : u.cladTB, function (v) {
+    u.cladTB = v; alumSave(); alumRenderResults();
+  }, true));
+  grid.appendChild(alumField('جوانب (عدد)', u.cladSides == null ? '2' : u.cladSides, function (v) {
+    u.cladSides = v; alumSave(); alumRenderResults();
+  }, true));
+  var divField = alumField('فواصل (عدد)', u.cladDiv == null ? String(alumCount(u.partitions)) : u.cladDiv, function (v) {
+    u.cladDiv = v; alumSave(); alumRenderResults();
+  }, true);
+  divField.id = 'alum-clad-div-' + i;
+  grid.appendChild(divField);
+  grid.appendChild(alumField('الضهرية (عدد)', u.cladBack == null ? '1' : u.cladBack, function (v) {
+    u.cladBack = v; alumSave(); alumRenderResults();
+  }, true));
+  row.appendChild(grid);
+  var prev = alumEl('div', 'alum-hint alum-clad-prev');
+  prev.id = 'alum-clad-prev-' + i;
+  row.appendChild(prev);
+  return row;
+}
+
+function alumRenderClad() {
+  var host = document.getElementById('alum-clad');
+  if (!host) return;
+  host.innerHTML = '';
+  if (alumState.units.length === 0) {
+    host.appendChild(alumEl('p', 'alum-caption', 'ضيف وحدات المطبخ الأول، وبعدها مقاسات الحشو هتظهر هنا أوتوماتيك.'));
+    return;
+  }
+  alumState.units.forEach(function (u, i) { host.appendChild(alumCladRow(u, i)); });
+  alumRefreshCladPreviews();
+}
+
+function alumRefreshCladPreviews() {
+  if (!alumState.units.length) return;
+  if (alumResultsLocked()) {
+    alumState.units.forEach(function (u, i) {
+      var el0 = document.getElementById('alum-clad-prev-' + i);
+      if (el0) el0.textContent = '';
+    });
+    return;
+  }
+  var s = alumCurrentSettings(), cs = alumCladSettings();
+  var cp = alumCladPieces(s, cs);
+  var byUnit = {};
+  cp.pieces.forEach(function (p) { (byUnit[p.ui] = byUnit[p.ui] || []).push(p); });
+  alumState.units.forEach(function (u, i) {
+    var el = document.getElementById('alum-clad-prev-' + i);
+    if (!el) return;
+    if (u.clad === '0') { el.textContent = 'الحشو مقفول للوحدة دي.'; return; }
+    var list = byUnit[i] || [];
+    if (!list.length) { el.textContent = 'مفيش مقاسات حشو لسه — اكتب العرض والارتفاع والعمق.'; return; }
+    el.textContent = list.map(function (p) {
+      return p.label + ' ' + alumDim(p.w, p.h) + ' — عدد ' + p.qty;
+    }).join('  ·  ');
+  });
+}
+
 // ================== رسم تقريبي + تصدير PDF ==================
 function alumBuildPrintArea() {
   // PDF: الإجماليات وعدد الأعواد وتوزيع القص بس. من غير جدول وحدات ولا رسم ولا زجاج.
@@ -1271,7 +1734,7 @@ function alumCollapseAll() {
   alumState.units.forEach(function (u) { u.collapsed = true; });
 }
 function alumStart() {
-  ['stockLen', 'handleStock', 'connector', 'screenQty', 'extraConn', 'extraDrawerW', 'extraDrawerD', 'extraKerf'].forEach(function (key) {
+  ['stockLen', 'handleStock', 'connector', 'screenQty', 'extraConn', 'extraDrawerW', 'extraDrawerD', 'extraKerf', 'boardW', 'boardL', 'cladKerf', 'cladGap', 'cladDoorFaces'].forEach(function (key) {
     var input = document.getElementById('s-' + key);
     input.value = alumState.settings[key];
     var ev = input.tagName === 'SELECT' ? 'change' : 'input';
@@ -1288,6 +1751,7 @@ function alumStart() {
   });
   document.getElementById('alum-pdf-btn').addEventListener('click', alumExportPdf);
   alumRenderUnits();
+  alumRenderClad();
   alumRenderPs();
   alumRenderResults();
 }
