@@ -268,6 +268,7 @@
     <div class="alum-field"><label>هالك قص اللوح (سم)</label><input id="s-cladKerf" inputmode="decimal"></div>
     <div class="alum-field"><label>فرق الحشو عن مقاس الألوميتال (سم)</label><input id="s-cladGap" inputmode="decimal"></div>
     <div class="alum-field"><label>أوجه الضلفة (عدد)</label><input id="s-cladDoorFaces" inputmode="numeric"></div>
+    <div class="alum-field"><label>تدوير القطع على اللوح</label><select id="s-cladRotate"><option value="1">مسموح</option><option value="0">ممنوع</option></select></div>
   </div>
   <div id="alum-clad"></div>
 
@@ -279,7 +280,7 @@
 
   <div id="alum-results"></div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 12</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 13</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -579,7 +580,7 @@ function alumCompute(state, s) {
 // ================== الحالة والتخزين ==================
 var ALUM_STORE_KEY = 'alumetal-calc.v8';
 var alumDefaultState = {
-  settings: { stockLen: '600', handleStock: '300', connector: '2.5', extraConn: '0', extraDrawerW: '0', extraDrawerD: '0', extraKerf: '0', screenQty: '1', useOffcuts: '1', minOffcut: '50', boardW: '130', boardL: '280', cladKerf: '0.3', cladGap: '0.2', cladDoorFaces: '2' },
+  settings: { stockLen: '600', handleStock: '300', connector: '2.5', extraConn: '0', extraDrawerW: '0', extraDrawerD: '0', extraKerf: '0', screenQty: '1', useOffcuts: '1', minOffcut: '50', boardW: '130', boardL: '280', cladKerf: '0.3', cladGap: '0.2', cladDoorFaces: '2', cladRotate: '1' },
   inv: {},
   invCommit: null,
   units: [],
@@ -617,6 +618,7 @@ function alumLoad() {
         if (s.settings.cladKerf == null) s.settings.cladKerf = '0.3';
         if (s.settings.cladGap == null) s.settings.cladGap = '0.2';
         if (s.settings.cladDoorFaces == null) s.settings.cladDoorFaces = '2';
+        if (s.settings.cladRotate == null) s.settings.cladRotate = '1';
         ['drawerDeduct', 'drawerDepthDeduct', 'kerf'].forEach(function (k) { delete s.settings[k]; });
         if (!s.inv || typeof s.inv !== 'object') s.inv = {};
         if (s.invCommit === undefined) s.invCommit = null;
@@ -1292,7 +1294,8 @@ function alumCladSettings() {
     boardL: alumToNum(st.boardL, 280),
     kerf: Math.max(0, alumToNumAny(st.cladKerf, 0.3)),
     gap: Math.max(0, alumToNumAny(st.cladGap, 0.2)),
-    faces: Math.max(1, Math.round(alumToNumAny(st.cladDoorFaces, 2)))
+    faces: Math.max(1, Math.round(alumToNumAny(st.cladDoorFaces, 2))),
+    rotate: String(st.cladRotate == null ? '1' : st.cladRotate) !== '0'
   };
 }
 
@@ -1345,7 +1348,7 @@ function alumCladPieces(s, cs) {
 
 // توزيع القطع على ألواح: أكتر من ترتيب وأكتر من طريقة ملاءمة، وبنختار أقل عدد ألواح.
 // فيه ميزانية وقت عشان الحساب يفضل سريع وهو بيكتب.
-function alumPackTry(list, BW, BL, kerf, mode, split) {
+function alumPackTry(list, BW, BL, kerf, mode, split, noRot) {
   var boards = [];
   function sc(f, w, h) {
     var lw = f.w - w, lh = f.h - h;
@@ -1391,7 +1394,7 @@ function alumPackTry(list, BW, BL, kerf, mode, split) {
           var v = sc(f, ow, oh);
           if (!best || v < best.v - 1e-9) best = { bi: bi, fi: fi, w: ow, h: oh, v: v };
         }
-        if (Math.abs(ow - oh) > 1e-9 && oh <= f.w + 1e-9 && ow <= f.h + 1e-9) {
+        if (!noRot && Math.abs(ow - oh) > 1e-9 && oh <= f.w + 1e-9 && ow <= f.h + 1e-9) {
           var v2 = sc(f, oh, ow);
           if (!best || v2 < best.v - 1e-9) best = { bi: bi, fi: fi, w: oh, h: ow, v: v2 };
         }
@@ -1401,7 +1404,7 @@ function alumPackTry(list, BW, BL, kerf, mode, split) {
     var nb = { rects: [], free: [{ x: 0, y: 0, w: BL, h: BW }], used: 0 };
     boards.push(nb);
     var f0 = nb.free[0];
-    var a = sc(f0, ow, oh), b2 = sc(f0, oh, ow);
+    var a = sc(f0, ow, oh), b2 = noRot ? Infinity : sc(f0, oh, ow);
     if (oh <= f0.w + 1e-9 && ow <= f0.h + 1e-9 && b2 < a) commit(nb, f0, oh, ow, r);
     else commit(nb, f0, ow, oh, r);
   });
@@ -1411,7 +1414,7 @@ function alumPackTry(list, BW, BL, kerf, mode, split) {
 }
 
 // بعد ما نلاقي أحسن توزيع، بنحاول نفضّى أي لوح ونحط قطعه في الباقي
-function alumDropBoards(res, BW, BL, kerf) {
+function alumDropBoards(res, BW, BL, kerf, noRot) {
   var improved = true;
   while (improved && res.boards.length > 1) {
     improved = false;
@@ -1427,8 +1430,8 @@ function alumDropBoards(res, BW, BL, kerf) {
         for (var i = 0; i < others.length; i++) {
           for (var j = 0; j < free[i].length; j++) {
             var f = free[i][j];
-            var opts = [[ow, oh], [oh, ow]];
-            for (var k = 0; k < 2; k++) {
+            var opts = noRot ? [[ow, oh]] : [[ow, oh], [oh, ow]];
+            for (var k = 0; k < opts.length; k++) {
               var w = opts[k][0], h = opts[k][1];
               if (w <= f.w + 1e-9 && h <= f.h + 1e-9) {
                 var v = Math.min(f.w - w, f.h - h) * 10000 + Math.max(f.w - w, f.h - h);
@@ -1460,7 +1463,8 @@ function alumDropBoards(res, BW, BL, kerf) {
 
 function alumNow() { return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); }
 
-function alumPackBoards(pieces, BW, BL, kerf) {
+function alumPackBoards(pieces, BW, BL, kerf, rotAllowed) {
+  var noRot = rotAllowed === false;
   var rects = [], tooBig = [], area = 0;
   pieces.forEach(function (p, pi) {
     var k = Math.floor(p.qty);
@@ -1469,7 +1473,8 @@ function alumPackBoards(pieces, BW, BL, kerf) {
   });
   var usable = rects.filter(function (r) {
     var a = r.w + kerf, b = r.h + kerf;
-    var fit = (a <= BL + 1e-9 && b <= BW + 1e-9) || (b <= BL + 1e-9 && a <= BW + 1e-9);
+    var fit = noRot ? (a <= BL + 1e-9 && b <= BW + 1e-9)
+                    : ((a <= BL + 1e-9 && b <= BW + 1e-9) || (b <= BL + 1e-9 && a <= BW + 1e-9));
     if (!fit) tooBig.push(r);
     return fit;
   });
@@ -1491,7 +1496,7 @@ function alumPackBoards(pieces, BW, BL, kerf) {
     if (!best || res.boards.length < best.boards.length ||
         (res.boards.length === best.boards.length && res.bigLeft > best.bigLeft + 1e-6)) best = res;
   }
-  function run(order, mode, split) { consider(alumPackTry(order, BW, BL, kerf, mode, split)); }
+  function run(order, mode, split) { consider(alumPackTry(order, BW, BL, kerf, mode, split, noRot)); }
   var done = false;
   for (var si = 0; si < sorts.length && !done; si++) {
     var order = usable.slice().sort(sorts[si]);
@@ -1512,7 +1517,7 @@ function alumPackBoards(pieces, BW, BL, kerf) {
     if (best && best.boards.length <= lb) done = true;
     if (alumNow() - t0 > budget) done = true;
   }
-  best = alumDropBoards(best, BW, BL, kerf);
+  best = alumDropBoards(best, BW, BL, kerf, noRot);
   best.boards.forEach(function (b) {
     b.waste = alumRound2(BL * BW - b.used);
     b.bigFree = null;
@@ -1549,22 +1554,31 @@ function alumBoardSvg(b, pieces, BL, BW) {
 
 function alumCladSection(host, cp, cs, s) {
   if (!cp.pieces.length && !cp.notes.length) return;
-  var pack = alumPackBoards(cp.pieces, cs.boardW, cs.boardL, cs.kerf);
-  var qty = 0, area = 0;
-  cp.pieces.forEach(function (p) { qty += p.qty; area += p.w * p.h * p.qty; });
+  var pack = alumPackBoards(cp.pieces, cs.boardW, cs.boardL, cs.kerf, cs.rotate);
+  var qty = 0;
+  cp.pieces.forEach(function (p) { qty += p.qty; });
   var nb = pack.boards.length;
   var bArea = nb * cs.boardW * cs.boardL;
-  var waste = alumRound2(bArea - area);
+  // المساحة المستخدمة بتتحسب من الألواح المرصوفة بس، عشان القطعة اللي مش داخلة ما تتخصمش من المخزون
+  var usedArea = 0, placedQty = 0;
+  pack.boards.forEach(function (b) { usedArea += b.used; placedQty += b.rects.length; });
+  var waste = alumRound2(bArea - usedArea);
   var pct = bArea > 0 ? Math.round((waste / bArea) * 1000) / 10 : 0;
+  var unplaced = pack.tooBig.length;
+  var partial = unplaced > 0;
 
   host.appendChild(alumEl('h2', null, 'حشو الكلادينج / الفايبر'));
   host.appendChild(alumEl('p', 'alum-caption',
-    'اللوح ' + alumDim(cs.boardL, cs.boardW) + ' سم، والقطع بتتوزع عليه بأقل خسارة (مسموح تدوير القطعة). السطحية والجوانب أصغر من مقاس الوحدة بـ ' +
-    alumFmt(alumRound2(2 * s.connector + cs.gap)) + ' سم في كل اتجاه، والفاصل ناقص ' + alumFmt(alumRound2(2 * s.connector + cs.gap)) +
-    ' سم من مقاس الفاصل نفسه، والضهرية مقاس الوحدة ناقص 1 سم، والضلف بـ ' + alumFmt(cs.gap) + ' سم. هالك القص ' + alumFmt(cs.kerf) + ' سم لكل قصة.'));
+    'اللوح ' + alumDim(cs.boardL, cs.boardW) + ' سم، والقطع بتتوزع عليه بأقل خسارة. الرسم بيلف القطعة ٩٠° لو ده بيقلل الهالك، فلو اللوح عليه اتجاه (قشرة أو فيش) ومحتاج القطع تفضل في اتجاه واحد، خلي «تدوير القطع على اللوح» على «ممنوع». هالك القص ' + alumFmt(cs.kerf) + ' سم لكل قصة.'));
 
   var card = alumEl('div', 'alum-totals');
-  [['عدد قطع الحشو', String(qty)], ['عدد الألواح', nb ? (nb + ' لوح') : '—'], ['هالك الألواح', nb ? (alumFmt(waste) + ' سم² (' + pct + '%)') : '—']].forEach(function (f) {
+  var rows = [
+    ['عدد قطع الحشو' + (partial ? ' (جزئي)' : ''), partial ? (String(placedQty) + ' من ' + qty) : String(qty)],
+    ['عدد الألواح' + (partial ? ' (جزئي)' : ''), nb ? (nb + ' لوح') : '—'],
+    ['هالك الألواح' + (partial ? ' (جزئي)' : ''), nb ? (alumFmt(waste) + ' سم² (' + pct + '%)') : '—']
+  ];
+  if (partial) rows.push(['قطع مش داخلة (أكبر من اللوح)', String(unplaced)]);
+  rows.forEach(function (f) {
     var line = alumEl('div', 'alum-total-row');
     line.appendChild(alumEl('span', null, f[0]));
     line.appendChild(alumEl('b', null, f[1]));
@@ -1620,7 +1634,8 @@ function alumCladSection(host, cp, cs, s) {
     if (bigSeen[r.pi]) return;
     bigSeen[r.pi] = 1;
     var p = cp.pieces[r.pi];
-    host.appendChild(alumEl('div', 'alum-danger', 'قطعة حشو ' + alumDim(p.w, p.h) + ' (' + p.label + ' — ' + p.unit + ') أكبر من اللوح حتى بعد التدوير. راجع المقاسات أو مقاس اللوح.'));
+    var bigQty = pack.tooBig.filter(function (x) { return x.pi === r.pi; }).length;
+    host.appendChild(alumEl('div', 'alum-danger', 'قطعة حشو ' + alumDim(p.w, p.h) + ' (' + p.label + ' — ' + p.unit + ') × ' + bigQty + ' أكبر من اللوح' + (cs.rotate ? ' حتى بعد التدوير' : ' والتدوير ممنوع') + '. راجع المقاسات أو مقاس اللوح.'));
   });
   if (cp.notes.length) {
     var w = alumEl('div', 'alum-warn');
@@ -1734,7 +1749,7 @@ function alumCollapseAll() {
   alumState.units.forEach(function (u) { u.collapsed = true; });
 }
 function alumStart() {
-  ['stockLen', 'handleStock', 'connector', 'screenQty', 'extraConn', 'extraDrawerW', 'extraDrawerD', 'extraKerf', 'boardW', 'boardL', 'cladKerf', 'cladGap', 'cladDoorFaces'].forEach(function (key) {
+  ['stockLen', 'handleStock', 'connector', 'screenQty', 'extraConn', 'extraDrawerW', 'extraDrawerD', 'extraKerf', 'boardW', 'boardL', 'cladKerf', 'cladGap', 'cladDoorFaces', 'cladRotate'].forEach(function (key) {
     var input = document.getElementById('s-' + key);
     input.value = alumState.settings[key];
     var ev = input.tagName === 'SELECT' ? 'change' : 'input';
