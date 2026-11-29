@@ -280,7 +280,7 @@
 
   <div id="alum-results"></div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 13</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 15</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -1364,6 +1364,9 @@ function alumPackTry(list, BW, BL, kerf, mode, split, noRot) {
       if (f.w - w > 1e-9) b.free.push({ x: f.x + w, y: f.y, w: f.w - w, h: h });
       if (f.h - h > 1e-9) b.free.push({ x: f.x, y: f.y + h, w: f.w, h: f.h - h });
     } else {
+      // نفس تقسيم الفراغ المختار (يمين + تحت) قبل طرح المستطيل المستخدم من باقي الفراغات
+      if (f.w - w > 1e-9) b.free.push({ x: f.x + w, y: f.y, w: f.w - w, h: h });
+      if (f.h - h > 1e-9) b.free.push({ x: f.x, y: f.y + h, w: f.w, h: f.h - h });
       // MaxRects: اطرح المستطيل المستخدم من كل الفراغات المتقاطعة، وبعدين شيل الفراغات الداخلة في غيرها
       var out = [];
       b.free.forEach(function (fr) {
@@ -1404,9 +1407,13 @@ function alumPackTry(list, BW, BL, kerf, mode, split, noRot) {
     var nb = { rects: [], free: [{ x: 0, y: 0, w: BL, h: BW }], used: 0 };
     boards.push(nb);
     var f0 = nb.free[0];
-    var a = sc(f0, ow, oh), b2 = noRot ? Infinity : sc(f0, oh, ow);
-    if (oh <= f0.w + 1e-9 && ow <= f0.h + 1e-9 && b2 < a) commit(nb, f0, oh, ow, r);
-    else commit(nb, f0, ow, oh, r);
+    var fitsU = ow <= f0.w + 1e-9 && oh <= f0.h + 1e-9;
+    var fitsR = !noRot && oh <= f0.w + 1e-9 && ow <= f0.h + 1e-9;
+    if (!fitsU && fitsR) commit(nb, f0, oh, ow, r);
+    else if (fitsU && fitsR) {
+      if (sc(f0, oh, ow) < sc(f0, ow, oh)) commit(nb, f0, oh, ow, r);
+      else commit(nb, f0, ow, oh, r);
+    } else commit(nb, f0, ow, oh, r);
   });
   var big = 0;
   boards.forEach(function (b) { b.free.forEach(function (f) { big = Math.max(big, f.w * f.h); }); });
@@ -1463,8 +1470,9 @@ function alumDropBoards(res, BW, BL, kerf, noRot) {
 
 function alumNow() { return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); }
 
-function alumPackBoards(pieces, BW, BL, kerf, rotAllowed) {
+function alumPackBoards(pieces, BW, BL, kerf, rotAllowed, opt) {
   var noRot = rotAllowed === false;
+  var optR = opt && opt.restarts, optMs = opt && opt.budget;
   var rects = [], tooBig = [], area = 0;
   pieces.forEach(function (p, pi) {
     var k = Math.floor(p.qty);
@@ -1491,8 +1499,23 @@ function alumPackBoards(pieces, BW, BL, kerf, rotAllowed) {
   function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
   var best = null;
   var t0 = alumNow();
-  var budget = 70;
+  var budget = optMs || 70;
+  function boardsOk(res) {
+    for (var bi = 0; bi < res.boards.length; bi++) {
+      var rs = res.boards[bi].rects;
+      for (var i = 0; i < rs.length; i++) {
+        var a = rs[i];
+        if (a.x < -1e-6 || a.y < -1e-6 || a.x + a.w > BL + 1e-6 || a.y + a.h > BW + 1e-6) return false;
+        for (var j = i + 1; j < rs.length; j++) {
+          var c = rs[j];
+          if (a.x < c.x + c.w - 1e-6 && c.x < a.x + a.w - 1e-6 && a.y < c.y + c.h - 1e-6 && c.y < a.y + a.h - 1e-6) return false;
+        }
+      }
+    }
+    return true;
+  }
   function consider(res) {
+    if (!boardsOk(res)) return;
     if (!best || res.boards.length < best.boards.length ||
         (res.boards.length === best.boards.length && res.bigLeft > best.bigLeft + 1e-6)) best = res;
   }
@@ -1509,7 +1532,7 @@ function alumPackBoards(pieces, BW, BL, kerf, rotAllowed) {
     });
     if (alumNow() - t0 > budget) done = true;
   }
-  var restarts = usable.length > 50 ? 6 : (usable.length > 25 ? 20 : 40);
+  var restarts = optR || (usable.length > 50 ? 6 : (usable.length > 25 ? 20 : 40));
   for (var k = 0; k < restarts && !done; k++) {
     var a = usable.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -1552,9 +1575,42 @@ function alumBoardSvg(b, pieces, BL, BW) {
   return svg;
 }
 
+// التوزيع السريع بيظهر فورًا، وبعدها بحث أطول في الخلفية بيحسّن النتيجة لو لقى ألواح أقل
+var ALUM_CLAD_CACHE = {}, ALUM_CLAD_PENDING = {}, ALUM_CLAD_ORDER = [];
+function alumCladSig(cp, cs) {
+  var parts = [cs.boardW, cs.boardL, cs.kerf, cs.rotate ? 1 : 0];
+  cp.pieces.forEach(function (p) { parts.push([p.key, p.w, p.h, p.qty].join(':')); });
+  return parts.join('|');
+}
+function alumCladCachePut(sig, pack) {
+  if (!ALUM_CLAD_CACHE[sig]) ALUM_CLAD_ORDER.push(sig);
+  ALUM_CLAD_CACHE[sig] = pack;
+  while (ALUM_CLAD_ORDER.length > 40) delete ALUM_CLAD_CACHE[ALUM_CLAD_ORDER.shift()];
+}
+function alumCladRefine(cp, cs, quick) {
+  var sig = alumCladSig(cp, cs);
+  if (ALUM_CLAD_CACHE[sig] || ALUM_CLAD_PENDING[sig]) return;
+  ALUM_CLAD_PENDING[sig] = 1;
+  setTimeout(function () {
+    delete ALUM_CLAD_PENDING[sig];
+    var heavy = null;
+    try { heavy = alumPackBoards(cp.pieces, cs.boardW, cs.boardL, cs.kerf, cs.rotate, { restarts: 6000, budget: 500 }); } catch (e) { return; }
+    if (!heavy || !heavy.boards.length) return;
+    var qN = 0, hN = 0;
+    quick.boards.forEach(function (b) { qN += b.rects.length; });
+    heavy.boards.forEach(function (b) { hN += b.rects.length; });
+    if (hN !== qN || heavy.tooBig.length !== quick.tooBig.length) return; // نتيجة ناقصة ما تتقبلش
+    alumCladCachePut(sig, heavy);
+    if (heavy.boards.length < quick.boards.length && document.getElementById('alum-results')) {
+      try { alumRenderResults(); } catch (e) {}
+    }
+  }, 250);
+}
+
 function alumCladSection(host, cp, cs, s) {
   if (!cp.pieces.length && !cp.notes.length) return;
-  var pack = alumPackBoards(cp.pieces, cs.boardW, cs.boardL, cs.kerf, cs.rotate);
+  var sig = alumCladSig(cp, cs);
+  var pack = ALUM_CLAD_CACHE[sig] || alumPackBoards(cp.pieces, cs.boardW, cs.boardL, cs.kerf, cs.rotate);
   var qty = 0;
   cp.pieces.forEach(function (p) { qty += p.qty; });
   var nb = pack.boards.length;
@@ -1637,6 +1693,7 @@ function alumCladSection(host, cp, cs, s) {
     var bigQty = pack.tooBig.filter(function (x) { return x.pi === r.pi; }).length;
     host.appendChild(alumEl('div', 'alum-danger', 'قطعة حشو ' + alumDim(p.w, p.h) + ' (' + p.label + ' — ' + p.unit + ') × ' + bigQty + ' أكبر من اللوح' + (cs.rotate ? ' حتى بعد التدوير' : ' والتدوير ممنوع') + '. راجع المقاسات أو مقاس اللوح.'));
   });
+  alumCladRefine(cp, cs, pack);
   if (cp.notes.length) {
     var w = alumEl('div', 'alum-warn');
     w.appendChild(alumEl('b', null, 'وحدات مش داخلة في حساب الحشو:'));
