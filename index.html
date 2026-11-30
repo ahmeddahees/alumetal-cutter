@@ -268,6 +268,7 @@
 .alum-job-rename{display:flex;gap:6px;margin-top:8px}
 .alum-job-rename input{flex:1;background:#f4f9f6;border:1.5px solid #d8e6e0;border-radius:9px;padding:8px 11px;font-size:14px;font-family:inherit;color:#123f34;text-align:right}
 .alum-jobs-empty{color:#7d8a84;font-size:13px;margin-top:10px;text-align:center}
+.alum-jobs-note{background:#fdf4f4;border:1px solid #e6c9c9;color:#a33;border-radius:11px;padding:10px 12px;font-size:13px;font-weight:600;margin-top:8px}
 
 @media print {
   body, .alum-app { background: #fff !important; }
@@ -384,7 +385,7 @@
   <div id="alum-results"></div>
   </div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 19</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 21</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -685,6 +686,7 @@ var alumDefaultState = {
   settings: { stockLen: '600', handleStock: '300', connector: '2.5', extraConn: '0', extraDrawerW: '0', extraDrawerD: '0', extraKerf: '0', screenQty: '1', useOffcuts: '1', minOffcut: '50', boardW: '130', boardL: '280', cladKerf: '0.3', cladGap: '0.2', cladDoorFaces: '2', cladRotate: '1' },
   inv: {},
   invCommit: null,
+  invDone: [],
   units: [],
   ps: []
 };
@@ -724,6 +726,7 @@ function alumLoad() {
         ['drawerDeduct', 'drawerDepthDeduct', 'kerf'].forEach(function (k) { delete s.settings[k]; });
         if (!s.inv || typeof s.inv !== 'object') s.inv = {};
         if (s.invCommit === undefined) s.invCommit = null;
+        if (!Array.isArray(s.invDone)) s.invDone = [];
         return s;
       }
     }
@@ -744,11 +747,11 @@ function alumToNumAny(s, fallback) {
   return isFinite(n) ? n : fallback;
 }
 function alumStateSig() {
-  return JSON.stringify(alumState, function (k, v) { return (k === 'collapsed' || k === 'inv' || k === 'invCommit' || k === 'minOffcut') ? undefined : v; });
+  return JSON.stringify(alumState, function (k, v) { return (k === 'collapsed' || k === 'inv' || k === 'invCommit' || k === 'invDone' || k === 'minOffcut') ? undefined : v; });
 }
 function alumActiveInv() {
   var c = alumState.invCommit;
-  if (c && c.sig === alumStateSig()) return c.pre;
+  if (c && c.pre && c.sig === alumStateSig()) return c.pre;
   return alumState.inv || {};
 }
 function alumCurrentSettings() {
@@ -1248,6 +1251,12 @@ function alumInvCount(inv) {
 }
 function alumCommitJob() {
   if (alumResultsLocked() || alumState.invCommit) return;
+  var sigNow = alumStateSig();
+  if ((alumState.invDone || []).indexOf(sigNow) >= 0) {
+    alumOffMsg = 'المقاسات دي معتمدة وبواقيها اتخصمت قبل كده — إعادة الاعتماد هتخصمها تاني، فاتمنعت. لو دي شغلانة جديدة بنفس المقاسات بالظبط، عدّل البواقي يدوي من تحت.';
+    alumRenderResults();
+    return;
+  }
   var s = alumCurrentSettings();
   var r = alumCompute(alumState, s);
   if (r.invalid.length) return;
@@ -1267,16 +1276,25 @@ function alumCommitJob() {
     p.bars.forEach(function (b) { if (b.left >= min - 1e-9 && b.left > 0) lens.push(alumRound2(b.left)); });
     if (lens.length) next[key] = alumInvGroup(lens);
   });
-  alumState.invCommit = { sig: alumStateSig(), pre: base };
+  alumState.invCommit = { sig: sigNow, pre: base };
   alumState.inv = next;
+  if (!Array.isArray(alumState.invDone)) alumState.invDone = [];
+  alumState.invDone.push(sigNow);
+  if (alumState.invDone.length > 20) alumState.invDone = alumState.invDone.slice(-20);
+  alumOffMsg = null;
   alumSave();
   alumRenderResults();
 }
 function alumUndoCommit() {
   var c = alumState.invCommit;
-  if (!c) return;
-  alumState.inv = c.pre || {};
+  if (!c || !c.pre) return;
+  alumState.inv = c.pre;
   alumState.invCommit = null;
+  if (Array.isArray(alumState.invDone)) {
+    var i = alumState.invDone.lastIndexOf(c.sig);
+    if (i >= 0) alumState.invDone.splice(i, 1);
+  }
+  alumOffMsg = null;
   alumSave();
   alumRenderResults();
 }
@@ -1301,7 +1319,16 @@ function alumRenderOffcuts() {
 
   var hasWork = alumState.units.length > 0 || alumState.ps.length > 0;
   var actions = alumEl('div', 'alum-actions');
-  if (committedNow) {
+  if (alumOffMsg) box.appendChild(alumEl('div', 'alum-warn', alumOffMsg));
+  if (committedNow && !c.pre) {
+    box.appendChild(alumEl('div', 'alum-hint', 'ده اعتماد قديم لشغلانة محفوظة — البواقي الحالية اتعدّلت بعده، فمفيش تراجع عنه من هنا. لو عايز تعدّل البواقي يدوي أو تبدأ شغلانة جديدة، اضغط «ده شغلانة جديدة».'));
+    var newJob0 = alumEl('button', 'alum-btn-primary', 'ده شغلانة جديدة');
+    newJob0.type = 'button';
+    newJob0.addEventListener('click', function () { alumState.invCommit = null; alumOffMsg = null; alumSave(); alumRenderResults(); });
+    actions.appendChild(newJob0);
+    var undo0 = alumEl('button', 'alum-btn-secondary', 'تراجع عن الاعتماد');
+    undo0.type = 'button'; undo0.disabled = true; actions.appendChild(undo0);
+  } else if (committedNow) {
     box.appendChild(alumEl('div', 'alum-hint', 'الشغلانة دي معتمدة وبواقيها متخزنة. النتايج تحت محسوبة على البواقي اللي كانت قبلها.'));
     var undo = alumEl('button', 'alum-btn-secondary', 'تراجع عن الاعتماد');
     undo.type = 'button'; undo.addEventListener('click', alumUndoCommit); actions.appendChild(undo);
@@ -1312,7 +1339,9 @@ function alumRenderOffcuts() {
     newJob.addEventListener('click', function () { alumState.invCommit = null; alumSave(); alumRenderResults(); });
     actions.appendChild(newJob);
     var undo2 = alumEl('button', 'alum-btn-secondary', 'تراجع عن الاعتماد');
-    undo2.type = 'button'; undo2.addEventListener('click', alumUndoCommit); actions.appendChild(undo2);
+    undo2.type = 'button';
+    if (c.pre) undo2.addEventListener('click', alumUndoCommit); else undo2.disabled = true;
+    actions.appendChild(undo2);
   } else {
     var commit = alumEl('button', 'alum-btn-primary', 'اعتمد الشغلانة وخزّن البواقي');
     commit.type = 'button';
@@ -1948,12 +1977,12 @@ function alumInitTabs() {
 
 // ================== الشغل المحفوظ ==================
 var ALUM_JOBS_KEY = 'alumetal-calc.jobs.v1';
-var alumJobRename = null, alumJobConfirmDelete = null, alumJobConfirmOpen = null;
+var alumJobRename = null, alumJobConfirmDelete = null, alumJobConfirmOpen = null, alumJobsMsg = null, alumOffMsg = null;
 function alumJobsLoad() {
   try { var a = JSON.parse(localStorage.getItem(ALUM_JOBS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
 }
 function alumJobsStore(a) {
-  try { localStorage.setItem(ALUM_JOBS_KEY, JSON.stringify(a)); } catch (e) {}
+  try { localStorage.setItem(ALUM_JOBS_KEY, JSON.stringify(a)); return true; } catch (e) { return false; }
 }
 function alumStamp(ts) {
   var d = new Date(ts);
@@ -1964,7 +1993,7 @@ function alumJobSnapshot() { return JSON.parse(JSON.stringify(alumState)); }
 function alumSaveJob(name) {
   var jobs = alumJobsLoad();
   jobs.push({ id: 'j' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: name, savedAt: Date.now(), data: alumJobSnapshot() });
-  alumJobsStore(jobs);
+  return alumJobsStore(jobs);
 }
 function alumApplyState() {
   ['stockLen', 'handleStock', 'connector', 'screenQty', 'extraConn', 'extraDrawerW', 'extraDrawerD', 'extraKerf', 'boardW', 'boardL', 'cladKerf', 'cladGap', 'cladDoorFaces', 'cladRotate'].forEach(function (key) {
@@ -1973,16 +2002,37 @@ function alumApplyState() {
   });
   alumRenderUnits(); alumRenderClad(); alumRenderPs(); alumRenderResults();
 }
+function alumJobsNote(msg) {
+  alumJobsMsg = msg;
+  alumRenderJobs();
+}
 function alumOpenJob(id) {
   var jobs = alumJobsLoad();
   var job = null;
   jobs.forEach(function (j) { if (j.id === id) job = j; });
   if (!job) return;
-  alumSaveJob('نسخة تلقائية قبل فتح «' + job.name + '»');
-  try { localStorage.setItem(ALUM_STORE_KEY, JSON.stringify(job.data)); } catch (e) {}
+  if (!alumSaveJob('نسخة تلقائية قبل فتح «' + job.name + '»')) {
+    alumJobsNote('مقدرناش نحفظ نسخة احتياطية من الشغل الحالي، فمفتحناش «' + job.name + '» عشان ميضيعش شغلك. امسح شغلانات محفوظة قديمة وحاول تاني.');
+    return;
+  }
+  var liveInv = alumState.inv || {};
+  try { localStorage.setItem(ALUM_STORE_KEY, JSON.stringify(job.data)); } catch (e) {
+    alumJobsNote('مقدرناش نفتح «' + job.name + '» — التخزين مليان. شغلك الحالي زي ما هو.');
+    return;
+  }
+  var liveDone = Array.isArray(alumState.invDone) ? alumState.invDone.slice() : [];
   alumState = alumLoad();
+  alumState.inv = liveInv;
+  var merged = liveDone;
+  (alumState.invDone || []).forEach(function (g) { if (merged.indexOf(g) < 0) merged.push(g); });
+  alumState.invDone = merged.slice(-20);
+  if (alumState.invCommit) {
+    alumState.invCommit = { sig: alumState.invCommit.sig || null, pre: null };
+    if (alumState.invCommit.sig && alumState.invDone.indexOf(alumState.invCommit.sig) < 0) alumState.invDone.push(alumState.invCommit.sig);
+  }
   alumSave();
   alumJobConfirmOpen = null;
+  alumJobsMsg = null;
   alumApplyState();
   alumRenderJobs();
 }
@@ -1990,6 +2040,12 @@ function alumRenderJobs() {
   var host = document.getElementById('alum-jobs');
   if (!host) return;
   host.innerHTML = '';
+  if (alumJobsMsg) {
+    var note = document.createElement('div');
+    note.className = 'alum-jobs-note';
+    note.textContent = alumJobsMsg;
+    host.appendChild(note);
+  }
   var jobs = alumJobsLoad();
   var newRow = document.createElement('div'); newRow.className = 'alum-jobs-new';
   var inp = document.createElement('input');
@@ -1998,8 +2054,12 @@ function alumRenderJobs() {
   saveB.type = 'button'; saveB.className = 'alum-btn-primary'; saveB.textContent = 'احفظ الشغل الحالي';
   saveB.addEventListener('click', function () {
     var n = inp.value.trim() || ('شغل ' + alumStamp(Date.now()));
-    alumSaveJob(n);
     alumJobConfirmOpen = null;
+    if (!alumSaveJob(n)) {
+      alumJobsNote('الشغلانة ماتحفظتش — التخزين مليان. امسح شغلانات قديمة وحاول تاني.');
+      return;
+    }
+    alumJobsMsg = null;
     alumRenderJobs();
   });
   newRow.appendChild(inp); newRow.appendChild(saveB);
