@@ -11,160 +11,215 @@
 
 <title>حاسبة تقطيعات مطبخ الألوميتال</title>
 <style>
-/* حاسبة تقطيعات مطبخ الألوميتال — التنسيقات */
+/* حاسبة تقطيعات مطبخ الألوميتال — التنسيقات (تصميم ٢) */
 .alum-app {
-  --ink: #26201f;
-  --ink2: #5c5452;
-  --hairline: #ece7e2;
+  --ink: #1c2b28;
+  --ink2: #5f6e6a;
+  --hairline: #e6eae7;
   --page: #ffffff;
-  --ground: #f7f3ee;
-  --teal: #4f8f7b;
-  --teal-dark: #2e5b4f;
-  --teal-light: #bfe3d5;
-  --amber: #d98a4e;
+  --ground: #f2f5f3;
+  --teal: #179e82;
+  --teal-dark: #0b5f4e;
+  --teal-deep: #08473b;
+  --teal-light: #c9ece2;
+  --amber: #e0a458;
   --indigo: #7a7fc0;
   --rose: #c0657a;
-  --red: #e0373f;
+  --red: #d94343;
+  --radius: 18px;
+  --shadow: 0 1px 2px rgba(12,42,36,.05), 0 8px 24px rgba(12,42,36,.06);
   background: var(--ground); color: var(--ink);
   font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-  font-size: 15px; line-height: 1.7;
+  font-size: 15px; line-height: 1.65;
+  -webkit-tap-highlight-color: transparent;
 }
 .alum-app * { box-sizing: border-box; }
 .alum-card {
   max-width: 760px; margin: 0 auto; background: var(--page);
-  padding: 24px 20px 40px; min-height: 100vh;
+  padding: 22px 18px 44px; min-height: 100vh;
 }
 @media (min-width: 800px) {
-  .alum-card { margin: 24px auto; border-radius: 24px; padding: 36px; box-shadow: 0 12px 40px rgba(38,32,31,.08); }
+  .alum-card { margin: 28px auto; border-radius: 28px; padding: 36px; box-shadow: 0 24px 60px rgba(12,42,36,.12); }
 }
 
-/* رأس الصفحة الملون */
+/* رأس الصفحة */
 .alum-hero {
-  background: linear-gradient(135deg, var(--teal-dark), var(--teal));
-  color: #fff; border-radius: 18px; padding: 20px 20px 18px; margin-bottom: 18px;
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(420px 200px at 88% -40px, rgba(255,255,255,.16), transparent 60%),
+    radial-gradient(300px 160px at 8% 120%, rgba(224,164,88,.30), transparent 55%),
+    linear-gradient(140deg, var(--teal-deep), var(--teal-dark) 55%, var(--teal));
+  color: #fff; border-radius: 22px; padding: 22px 20px 20px; margin-bottom: 22px;
+  box-shadow: 0 14px 34px rgba(8,71,59,.28);
 }
-.alum-app h1 { font-size: 25px; margin: 0 0 8px; letter-spacing: -0.2px; }
+.alum-app h1 { font-size: 24px; margin: 0 0 10px; letter-spacing: -0.2px; font-weight: 700; }
 .alum-badge {
-  display: inline-block; color: #eafaf3; font-weight: 600; font-size: 13px;
-  border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14);
-  border-radius: 999px; padding: 2px 12px;
+  display: inline-block; color: #eafaf3; font-weight: 600; font-size: 12.5px;
+  border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.14);
+  border-radius: 999px; padding: 3px 14px; backdrop-filter: blur(2px);
 }
-.alum-hero .alum-intro { color: rgba(255,255,255,.88); margin: 10px 0 0; }
+.alum-hero .alum-intro { color: rgba(255,255,255,.9); margin: 12px 0 0; font-size: 14.5px; }
 
-.alum-app h2 { font-size: 19px; margin: 30px 0 10px; border-bottom: 2px solid var(--teal-light); padding-bottom: 8px; }
-.alum-app h3 { font-size: 16px; margin: 20px 0 6px; }
-.alum-intro { color: var(--ink2); margin: 10px 0 16px; }
-.alum-warn { background: #fdf6ec; border: 1px solid #f0dfc2; border-radius: 12px; padding: 14px 16px; margin: 16px 0; }
-.alum-warn b { display: block; margin-bottom: 4px; color: #8a5a1e; }
-.alum-danger { border: 1px solid var(--red); color: var(--red); border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
-.alum-caption { color: var(--ink2); font-size: 13px; margin: 8px 0; }
-.alum-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
-.alum-field label { display: block; font-size: 13px; color: var(--ink2); margin-bottom: 4px; }
-.alum-field input {
-  width: 100%; padding: 10px 12px; font-size: 16px; font-family: inherit;
-  border: 1px solid var(--hairline); border-radius: 10px; color: var(--ink); background: #fff;
-  transition: border-color .15s ease, box-shadow .15s ease;
+/* عناوين الأقسام */
+.alum-app h2 {
+  font-size: 17.5px; margin: 30px 0 14px; padding: 9px 14px;
+  background: linear-gradient(90deg, rgba(23,158,130,.12), rgba(23,158,130,.03));
+  border-right: 4px solid var(--teal);
+  border-radius: 12px;
 }
-.alum-field input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(79,143,123,.18); }
+.alum-app h3 { font-size: 15.5px; margin: 18px 0 8px; }
+.alum-intro { color: var(--ink2); margin: 8px 0 14px; font-size: 14px; }
+.alum-warn {
+  background: #fdf7ec; border: 1px solid #f0dfc0; border-right: 4px solid var(--amber);
+  border-radius: 14px; padding: 13px 16px; margin: 16px 0;
+}
+.alum-warn b { display: block; margin-bottom: 4px; color: #8a5a1e; }
+.alum-danger {
+  background: #fdf1f1; border: 1px solid #f3c8c8; border-right: 4px solid var(--red);
+  color: #a03131; border-radius: 14px; padding: 12px 16px; margin: 12px 0;
+}
+.alum-caption { color: var(--ink2); font-size: 12.5px; margin: 8px 0; }
+
+/* الحقول */
+.alum-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
+.alum-field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink2); margin-bottom: 5px; }
+.alum-field input {
+  width: 100%; padding: 11px 13px; font-size: 16px; font-family: inherit;
+  border: 1.5px solid transparent; border-radius: 12px; color: var(--ink);
+  background: var(--ground); min-height: 48px;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.alum-field input:focus { outline: none; background: #fff; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(23,158,130,.15); }
 
 /* كارت الوحدة القابل للطي */
 .alum-unit {
-  border: 1px solid var(--hairline); border-radius: 16px; margin: 14px 0;
-  background: #fff; box-shadow: 0 2px 10px rgba(38,32,31,.05);
+  border: 1px solid var(--hairline); border-radius: var(--radius); margin: 14px 0;
+  background: #fff; box-shadow: var(--shadow);
   overflow: hidden;
 }
 .alum-unit-header {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  padding: 13px 16px; cursor: pointer; background: var(--ground);
+  padding: 14px 16px; cursor: pointer; background: #fbfdfc;
   border-bottom: 1px solid var(--hairline);
   -webkit-user-select: none; user-select: none;
+  transition: background .15s ease;
 }
-.alum-unit-header:hover { background: #f0e9e0; }
-.alum-unit-headtext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.alum-unit-title { font-weight: 600; }
-.alum-unit-summary { color: var(--ink2); font-size: 13px; direction: ltr; text-align: right; }
+.alum-unit-header:hover { background: #f0f7f4; }
+.alum-unit-headtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.alum-unit-title { font-weight: 700; font-size: 15.5px; }
+.alum-unit-summary { color: var(--ink2); font-size: 12.5px; direction: ltr; text-align: right; }
 .alum-chevron {
   color: var(--teal-dark); font-size: 13px; font-weight: 700;
-  background: #fff; border: 1px solid var(--hairline); border-radius: 999px;
-  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  background: var(--teal-light); border: none; border-radius: 999px;
+  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.alum-unit-body { padding: 4px 16px 16px; }
+.alum-unit-body { padding: 6px 16px 18px; }
 
 .alum-piece { display: grid; grid-template-columns: 1fr 1fr 80px auto; gap: 10px; align-items: end; margin: 8px 0; }
 .alum-piece2 { display: grid; grid-template-columns: 1fr 80px auto; gap: 10px; align-items: end; margin: 8px 0; }
 .alum-piece4 { display: grid; grid-template-columns: 1fr 1fr 70px 90px auto; gap: 10px; align-items: end; margin: 8px 0; }
 .alum-piece5 { display: grid; grid-template-columns: 120px 100px 1fr 1fr 64px auto; gap: 10px; align-items: end; margin: 8px 0; }
-.alum-psrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; align-items: end; margin: 8px 0; padding: 10px; background: #f5f3ee; border-radius: 12px; }
+.alum-psrow {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px; align-items: end; margin: 10px 0; padding: 12px;
+  background: #fff; border: 1px solid var(--hairline); border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
 .alum-select {
-  width: 100%; padding: 10px 12px; font-size: 15px; font-family: inherit;
-  border: 1px solid var(--hairline); border-radius: 10px; color: var(--ink); background: #fff;
-  min-height: 44px; cursor: pointer;
+  width: 100%; padding: 11px 13px; font-size: 15px; font-family: inherit;
+  border: 1.5px solid transparent; border-radius: 12px; color: var(--ink);
+  background-color: var(--ground);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230b5f4e' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 14px center;
+  min-height: 48px; cursor: pointer; appearance: none; -webkit-appearance: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
-.alum-select:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(79,143,123,.18); }
+.alum-select:focus { outline: none; background-color: #fff; border-color: var(--teal); box-shadow: 0 0 0 4px rgba(23,158,130,.15); }
+
+/* الأزرار */
 .alum-app button {
-  font-family: inherit; font-size: 15px; cursor: pointer; border-radius: 10px;
-  padding: 10px 18px; border: 1px solid transparent; min-height: 44px;
-  transition: opacity .15s ease, transform .05s ease;
+  font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 13px;
+  padding: 11px 20px; border: 1px solid transparent; min-height: 48px;
+  transition: box-shadow .15s ease, transform .06s ease, opacity .15s ease;
 }
-.alum-app button:hover { opacity: .9; }
+.alum-app button:hover { opacity: .94; }
 .alum-app button:active { transform: translateY(1px); }
-.alum-btn-primary { background: var(--teal-dark); color: #fff; }
-.alum-btn-secondary { background: #fff; color: var(--ink); border-color: var(--hairline); }
-.alum-btn-ghost { background: none; color: var(--ink2); padding: 10px 8px; }
+.alum-btn-primary {
+  background: linear-gradient(135deg, var(--teal-dark), var(--teal));
+  color: #fff; box-shadow: 0 6px 16px rgba(11,95,78,.28);
+}
+.alum-btn-primary:hover { box-shadow: 0 8px 20px rgba(11,95,78,.34); }
+.alum-btn-secondary { background: #fff; color: var(--teal-deep); border-color: #cfe0da; }
+.alum-btn-ghost { background: none; color: var(--ink2); padding: 10px 8px; font-weight: 500; }
 .alum-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.alum-hint { background: var(--ground); border-radius: 10px; padding: 8px 12px; font-size: 14px; margin: 8px 0; }
+
+.alum-hint {
+  background: #eef6f3; border: 1px dashed #bcd9cf; border-radius: 12px;
+  padding: 9px 13px; font-size: 13.5px; margin: 8px 0;
+}
 .alum-hint b { color: var(--teal-dark); }
-.alum-app table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
-.alum-app th, .alum-app td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--hairline); }
-.alum-app th { color: var(--ink2); font-weight: 400; font-size: 13px; }
+
+/* الجداول */
+.alum-app table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+.alum-app th, .alum-app td { text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--hairline); }
+.alum-app th { color: var(--ink2); font-weight: 600; font-size: 12.5px; }
+.alum-app tr:last-child td { border-bottom: none; }
 .alum-app td.alum-num, .alum-app th.alum-num { text-align: left; direction: ltr; }
 
 /* قسم التوتال الكامل */
 .alum-totals {
-  background: linear-gradient(135deg, #26201f, #2e4038);
-  color: #fff; border-radius: 16px;
-  padding: 18px 20px; margin: 12px 0 8px;
-  box-shadow: 0 8px 24px rgba(38,32,31,.18);
+  background:
+    radial-gradient(300px 140px at 90% 0%, rgba(255,255,255,.08), transparent 60%),
+    linear-gradient(140deg, var(--teal-deep), var(--teal-dark));
+  color: #fff; border-radius: var(--radius);
+  padding: 18px 20px; margin: 14px 0 8px;
+  box-shadow: 0 14px 32px rgba(8,71,59,.30);
 }
 .alum-total-row {
   display: flex; justify-content: space-between; align-items: baseline;
-  padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.14);
+  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.13);
 }
-.alum-total-row b { color: var(--teal-light); font-size: 16px; }
+.alum-total-row b { color: #9fe3d0; font-size: 16px; }
 .alum-total-grand {
   display: flex; justify-content: space-between; align-items: baseline;
-  padding-top: 12px; font-size: 18px; font-weight: 600;
+  padding-top: 12px; font-size: 18px; font-weight: 700;
 }
-.alum-total-grand b { color: var(--teal-light); font-size: 24px; }
-.alum-total-note { color: rgba(255,255,255,.65); font-size: 13px; margin-top: 8px; }
+.alum-total-grand b { color: #ffd9a3; font-size: 26px; }
+.alum-total-note { color: rgba(255,255,255,.68); font-size: 12.5px; margin-top: 8px; }
 
 /* أقسام القطاعات في النتايج */
 .alum-profile {
-  border: 1px solid var(--hairline); border-radius: 16px; padding: 16px 18px; margin: 16px 0;
-  background: #fff;
+  border: 1px solid var(--hairline); border-radius: var(--radius); padding: 16px 18px; margin: 16px 0;
+  background: #fff; box-shadow: var(--shadow);
 }
 .alum-profile-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.alum-profile-head h3 { margin: 0; font-size: 17px; }
+.alum-profile-head h3 { margin: 0; font-size: 16.5px; font-weight: 700; }
 .alum-count-badge {
   color: #fff; border-radius: 999px;
-  padding: 3px 14px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  padding: 4px 15px; font-size: 13px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(12,42,36,.18);
 }
 .alum-profile .alum-caption { margin: 6px 0; }
 
-.alum-facts { display: flex; flex-wrap: wrap; gap: 20px; margin: 10px 0; }
-.alum-fact .alum-k { font-size: 13px; color: var(--ink2); }
-.alum-fact .alum-v { font-weight: 600; color: var(--teal); font-size: 17px; }
+.alum-facts { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.alum-fact {
+  background: var(--ground); border-radius: 12px; padding: 8px 14px; min-width: 100px;
+}
+.alum-fact .alum-k { font-size: 12px; color: var(--ink2); }
+.alum-fact .alum-v { font-weight: 700; color: var(--teal-dark); font-size: 17px; }
 .alum-bars { margin: 8px 0; }
 .alum-bar {
-  border-bottom: 1px solid var(--hairline); padding: 8px 0;
+  border-bottom: 1px dashed var(--hairline); padding: 9px 0;
   display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
+.alum-bar:last-child { border-bottom: none; }
 .alum-bar .alum-pieces { color: var(--ink2); direction: ltr; text-align: left; }
-.alum-bar .alum-left { font-weight: 600; white-space: nowrap; }
+.alum-bar .alum-left { font-weight: 700; white-space: nowrap; color: var(--teal-dark); }
 .alum-app ul { padding-right: 20px; margin: 8px 0; }
 .alum-app li { margin: 6px 0; }
-.alum-foot { color: var(--ink2); font-size: 13px; margin-top: 32px; border-top: 1px solid var(--hairline); padding-top: 12px; }
+.alum-foot { color: var(--ink2); font-size: 12.5px; margin-top: 36px; border-top: 1px solid var(--hairline); padding-top: 14px; text-align: center; }
+
 @media (max-width: 480px) {
   .alum-card { padding: 16px 12px 32px; }
   .alum-app input, .alum-app select { font-size: 16px; }
@@ -174,20 +229,46 @@
   .alum-total-row b { white-space: nowrap; }
   .alum-profile { padding: 14px 12px; overflow-x: auto; }
   .alum-app table { font-size: 13px; }
-  .alum-app th, .alum-app td { padding: 7px 5px; }
-  .alum-psrow { grid-template-columns: 1fr 1fr; padding: 8px; gap: 8px; }
-  .alum-hero { padding: 16px 14px 14px; }
+  .alum-app th, .alum-app td { padding: 8px 5px; }
+  .alum-psrow { grid-template-columns: 1fr 1fr; padding: 10px; gap: 8px; }
+  .alum-hero { padding: 18px 15px 16px; border-radius: 18px; }
   .alum-piece { grid-template-columns: 1fr 1fr 70px auto; }
   .alum-piece2 { grid-template-columns: 1fr 70px auto; }
   .alum-piece4 { grid-template-columns: 1fr 1fr 60px 80px auto; gap: 6px; }
   .alum-piece5 { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-  .alum-app h1 { font-size: 21px; }
-  .alum-total-grand b { font-size: 20px; }
+  .alum-app h1 { font-size: 20px; }
+  .alum-app h2 { font-size: 16px; }
+  .alum-total-grand b { font-size: 21px; }
+  .alum-fact { min-width: 88px; padding: 7px 12px; }
 }
 .alum-print { display: none; }
 .alum-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
 .alum-table th, .alum-table td { border: 1px solid var(--hairline); padding: 4px 8px; text-align: center; }
 @page { size: A4; margin: 12mm; }
+
+/* تبويبات الأقسام */
+.alum-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 6px;position:sticky;top:0;z-index:30;background:linear-gradient(#f4f8f6 80%,rgba(244,248,246,0));scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.alum-tabs::-webkit-scrollbar{display:none}
+.alum-tab{flex:0 0 auto;border:1px solid #cfe0d8;background:#fff;color:#0b5f4e;font-family:inherit;font-size:13px;font-weight:700;padding:9px 15px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.alum-tab.alum-on{background:linear-gradient(135deg,#179e82,#0b5f4e);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(11,95,78,.28)}
+.alum-tabpane{display:none}
+.alum-tabpane.alum-on{display:block}
+/* الشغل المحفوظ */
+.alum-jobs-new{display:flex;gap:8px;margin-top:4px}
+.alum-jobs-new input{flex:1;background:#f4f9f6;border:1.5px solid #d8e6e0;border-radius:11px;padding:11px 13px;font-size:15px;font-family:inherit;color:#123f34;text-align:right}
+.alum-jobs-new input:focus{outline:none;border-color:#179e82;background:#fff}
+.alum-jobs-new button{flex:0 0 auto}
+.alum-job{background:#fff;border:1px solid #e2ece7;border-radius:13px;padding:10px 12px;margin-top:9px;box-shadow:0 1px 4px rgba(18,63,52,.05)}
+.alum-job-top{display:flex;align-items:center;gap:8px}
+.alum-job-name{flex:1;font-weight:700;color:#123f34;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alum-job-date{font-size:11px;color:#7d8a84;flex:0 0 auto}
+.alum-job-btns{display:flex;gap:6px;margin-top:8px}
+.alum-mini{border:1px solid #cfe0d8;background:#f2f8f5;color:#0b5f4e;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.alum-mini.alum-danger{color:#a33;border-color:#e6c9c9;background:#fdf4f4}
+.alum-job-rename{display:flex;gap:6px;margin-top:8px}
+.alum-job-rename input{flex:1;background:#f4f9f6;border:1.5px solid #d8e6e0;border-radius:9px;padding:8px 11px;font-size:14px;font-family:inherit;color:#123f34;text-align:right}
+.alum-jobs-empty{color:#7d8a84;font-size:13px;margin-top:10px;text-align:center}
+
 @media print {
   body, .alum-app { background: #fff !important; }
   .alum-card { display: none !important; }
@@ -212,21 +293,21 @@
   .alum-print .alum-total-grand b { font-size: 16px !important; }
 }
 /* ===== حشو الكلادينج / الفايبر ===== */
-.alum-cladrow { border:1px solid #e2dbd2; border-radius:10px; padding:8px 10px; margin-bottom:8px; background:#fff; }
-.alum-clad-head { font-size:14px; font-weight:600; color:#2e5b4f; margin-bottom:6px; }
+.alum-cladrow { border:1px solid var(--hairline); border-radius:14px; padding:10px 12px; margin-bottom:10px; background:#fff; box-shadow: var(--shadow); }
+.alum-clad-head { font-size:14px; font-weight:700; color:var(--teal-dark); margin-bottom:6px; }
 .alum-clad-prev { margin-top:6px; }
 .alum-board { margin:12px 0 16px; }
-.alum-board-svg { width:100%; height:auto; display:block; border-radius:6px; }
-.alum-board-cap { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:#6b625e; margin:0 0 4px; }
-.alum-legend { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:#4a4441; margin:4px 0 8px; }
+.alum-board-svg { width:100%; height:auto; display:block; border-radius:8px; }
+.alum-board-cap { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:var(--ink2); margin:0 0 4px; }
+.alum-legend { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--ink2); margin:4px 0 8px; }
 .alum-legend span { display:inline-flex; align-items:center; gap:4px; }
 .alum-legend i { width:10px; height:10px; border-radius:2px; display:inline-block; border:1px solid #cfc7bd; }
 @media print {
   .alum-print .alum-board { break-inside: avoid; page-break-inside: avoid; }
   .alum-print .alum-board-svg { width:100%; max-width:180mm; }
 }
-
 </style>
+
 </head>
 <body>
 <div class="alum-app">
@@ -236,6 +317,9 @@
         <p class="alum-intro">اكتب مقاسات كل وحدة، والبرنامج يحسب التخصيمات لوحده ويطلع لك قايمة القص وتوزيع مقترح على أعواد الـ٦ متر يقلل الهالك، وملخص بإجمالي الأعواد لكل قطاع.</p>
   </div>
 
+  <div class="alum-tabs" id="alum-tabs"></div>
+
+  <div class="alum-tabpane" id="alum-tab-settings">
   <h2>إعدادات القطاعات</h2>
   <div class="alum-fields">
     <div class="alum-field"><label>طول العود الكامل (سم)</label><input id="s-stockLen" inputmode="decimal"></div>
@@ -252,6 +336,12 @@
     <div class="alum-field"><label>هالك إضافي لكل قصة (سم)</label><input id="s-extraKerf" inputmode="decimal"></div>
   </div>
 
+  <h2>الشغل المحفوظ على الجهاز</h2>
+  <p class="alum-caption">احفظ الشغل الحالي باسم وارجع له في أي وقت. بيتخزن على جهازك بس، ومسح التطبيق أو بياناته بيمسحه.</p>
+  <div id="alum-jobs"></div>
+  </div>
+
+  <div class="alum-tabpane" id="alum-tab-units">
   <h2>وحدات المطبخ</h2>
   <p class="alum-caption">اضغط على راس أي وحدة عشان تطيها أو تفردها. لما تضيف وحدة جديدة، الباقي بيتطبق لوحده عشان الصفحة متطولش.</p>
   <div id="alum-units"></div>
@@ -260,6 +350,9 @@
     <button class="alum-btn-primary" id="alum-pdf-btn" type="button">تصدير PDF</button>
   </div>
 
+  </div>
+
+  <div class="alum-tabpane" id="alum-tab-clad">
   <h2>حشو الكلادينج / الفايبر</h2>
   <p class="alum-caption">الحشو بيتحسب أوتوماتيك من مقاسات كل وحدة: سطحية وأرضية، جوانب، فواصل، وضلف دبل فايبر. وبيتوزع على ألواح ١٣٠×٢٨٠ سم بأقل خسارة، ومعاه رسم لكل لوح.</p>
   <div class="alum-fields">
@@ -272,15 +365,26 @@
   </div>
   <div id="alum-clad"></div>
 
+  </div>
+
+  <div class="alum-tabpane" id="alum-tab-ps">
   <h2>شبابيك وأبواب PS صغير</h2>
   <div id="alum-ps"></div>
 
+  </div>
+
+  <div class="alum-tabpane" id="alum-tab-offcuts">
   <h2>بواقي الأعواد</h2>
   <div id="alum-offcuts"></div>
 
+  </div>
+
+  <div class="alum-tabpane" id="alum-tab-results">
+  <div class="alum-actions" style="margin:2px 0 10px"><button class="alum-btn-primary" id="alum-pdf-btn2" type="button">تصدير PDF</button></div>
   <div id="alum-results"></div>
+  </div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 15</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 19</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -423,13 +527,15 @@ function alumCompute(state, s) {
     });
     (u.shelves || []).forEach(function (p) {
       var sw = alumNum(p.w), n = alumCount(p.qty);
+      var sd = alumNum(p.d);
+      if (!(sd > 0)) sd = d; // العمق اليدوي للرف، ولو فاضي بياخد عمق الوحدة
       if (sw > 0 && n > 0) {
-        if (d <= 0) {
-          invalid.push('رف عرض ' + alumFmt(sw) + ' سم في «' + name + '» اتساب من الحساب لأن عمق الوحدة مش مكتوب');
+        if (!(sd > 0)) {
+          invalid.push('رف عرض ' + alumFmt(sw) + ' سم في «' + name + '» اتساب من الحساب: اكتب عمق الرف في خانة عمق الرف، أو اكتب عمق الوحدة');
           return;
         }
         shelves.push({ unit: name, label: 'رف: عرض (شطف 45)', len: sw, qty: 2 * n });
-        shelves.push({ unit: name, label: 'رف: عمق كامل (شطف 45)', len: d, qty: 2 * n });
+        shelves.push({ unit: name, label: 'رف: عمق (شطف 45)', len: sd, qty: 2 * n });
       }
     });
     (u.drawers || []).forEach(function (p) {
@@ -525,10 +631,6 @@ function alumCompute(state, s) {
       var sashArr2 = p.sash === 'open' ? psSashOpen : psSashClosed;
       frameArr2.push({ unit: nm, label: 'حلق: رأس (مفيش أرضية)', len: w + ALUM_K.f, qty: n });
       frameArr2.push({ unit: nm, label: 'حلق: قايم', len: h + ALUM_K.g, qty: 2 * n });
-      if (w !== 70 || h !== 200) {
-        pending.push(nm + ' (عدد ' + n + '): دلفة وقطع T للباب متثبتين للمثال 70×200 بس — المقاس ده مستني تأكيد خصومات الدلفة، فمش داخلين في النتايج. (الحلق اتحسب وداخل في التوتال عادي.)');
-        return;
-      }
       var dh = h - ALUM_K.q, dw = w - ALUM_K.h;
       if (dh <= 0 || dw <= 0) {
         invalid.push(nm + ' اتساب من الحساب: المقاسات صغيرة جدًا — راجع الارتفاع والعرض');
@@ -785,12 +887,12 @@ function alumRenderUnits() {
         'أضف ضلفة', 'اكتب عرض وارتفاع الضلفة، والعدد افتراضي 1. كل ضلفة = قطعتين عرض + قطعتين ارتفاع. البيلت إن بيتحسب لها مقبض واحد بعرض الضلفة على أعواد الـ3 متر.',
         { w: '', h: '', qty: '1', t: 'normal' }));
 
-      // الأرفف: عرض مكتوب + عمق تلقائي
+      // الأرفف: عرض + عمق يدوي (اختياري) + عدد
       body.appendChild(alumEl('h3', null, 'الأرفف'));
       body.appendChild(alumEntriesSection(u.shelves, 'shelves',
-        [{ key: 'w', label: 'عرض الرف (سم)' }, { key: 'qty', label: 'العدد' }],
-        'أضف رف', 'اكتب عرض الرف زي ما هو بالظبط — بيتقص شطف 45. العمق تلقائي = عمق الوحدة الكامل من غير خصم، شطف 45 برضه.',
-        { w: '', qty: '1' }));
+        [{ key: 'w', label: 'عرض الرف (سم)' }, { key: 'd', label: 'عمق الرف (سم)' }, { key: 'qty', label: 'العدد' }],
+        'أضف رف', 'اكتب عرض الرف وعمقه زي ما هما بالظبط — بيتقصوا شطف 45، وكل رف = قطعتين عرض + قطعتين عمق. العمق مش مربوط بعمق الوحدة: لو الرف أضيق (مثلاً 45 في وحدة 58) اكتب 45. ولو سبت خانة العمق فاضية، البرنامج بياخد عمق الوحدة.',
+        { w: '', d: '', qty: '1' }));
 
             body.appendChild(alumEl('h3', null, 'الأدراج (علبة 2×8)'));
       var hint = alumEl('div', 'alum-hint');
@@ -1801,6 +1903,175 @@ function alumExportPdf() {
   }
 }
 
+
+// ================== التبويبات ==================
+var ALUM_TAB_KEY = 'alumetal-calc.tab.v1';
+var ALUM_TABS = [
+  ['settings', 'الإعدادات'],
+  ['units', 'وحدات المطبخ'],
+  ['clad', 'الكلادينج / الفايبر'],
+  ['ps', 'شبابيك وأبواب PS'],
+  ['offcuts', 'البواقي'],
+  ['results', 'النتايج']
+];
+function alumShowTab(id, quiet) {
+  ALUM_TABS.forEach(function (t) {
+    var pane = document.getElementById('alum-tab-' + t[0]);
+    if (pane) pane.classList.toggle('alum-on', t[0] === id);
+  });
+  var bar = document.getElementById('alum-tabs');
+  if (bar) Array.prototype.forEach.call(bar.children, function (btn) {
+    btn.classList.toggle('alum-on', btn.getAttribute('data-tab') === id);
+    if (!quiet && btn.getAttribute('data-tab') === id && btn.scrollIntoView) {
+      try { btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+    }
+  });
+  try { localStorage.setItem(ALUM_TAB_KEY, id); } catch (e) {}
+  if (!quiet) window.scrollTo(0, 0);
+}
+function alumInitTabs() {
+  var bar = document.getElementById('alum-tabs');
+  if (!bar) return;
+  bar.innerHTML = '';
+  ALUM_TABS.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'alum-tab'; b.textContent = t[1];
+    b.setAttribute('data-tab', t[0]);
+    b.addEventListener('click', function () { alumShowTab(t[0]); });
+    bar.appendChild(b);
+  });
+  var saved = null;
+  try { saved = localStorage.getItem(ALUM_TAB_KEY); } catch (e) {}
+  var ok = ALUM_TABS.some(function (t) { return t[0] === saved; });
+  alumShowTab(ok ? saved : 'units', true);
+}
+
+// ================== الشغل المحفوظ ==================
+var ALUM_JOBS_KEY = 'alumetal-calc.jobs.v1';
+var alumJobRename = null, alumJobConfirmDelete = null, alumJobConfirmOpen = null;
+function alumJobsLoad() {
+  try { var a = JSON.parse(localStorage.getItem(ALUM_JOBS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function alumJobsStore(a) {
+  try { localStorage.setItem(ALUM_JOBS_KEY, JSON.stringify(a)); } catch (e) {}
+}
+function alumStamp(ts) {
+  var d = new Date(ts);
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' - ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function alumJobSnapshot() { return JSON.parse(JSON.stringify(alumState)); }
+function alumSaveJob(name) {
+  var jobs = alumJobsLoad();
+  jobs.push({ id: 'j' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: name, savedAt: Date.now(), data: alumJobSnapshot() });
+  alumJobsStore(jobs);
+}
+function alumApplyState() {
+  ['stockLen', 'handleStock', 'connector', 'screenQty', 'extraConn', 'extraDrawerW', 'extraDrawerD', 'extraKerf', 'boardW', 'boardL', 'cladKerf', 'cladGap', 'cladDoorFaces', 'cladRotate'].forEach(function (key) {
+    var input = document.getElementById('s-' + key);
+    if (input && alumState.settings[key] != null) input.value = alumState.settings[key];
+  });
+  alumRenderUnits(); alumRenderClad(); alumRenderPs(); alumRenderResults();
+}
+function alumOpenJob(id) {
+  var jobs = alumJobsLoad();
+  var job = null;
+  jobs.forEach(function (j) { if (j.id === id) job = j; });
+  if (!job) return;
+  alumSaveJob('نسخة تلقائية قبل فتح «' + job.name + '»');
+  try { localStorage.setItem(ALUM_STORE_KEY, JSON.stringify(job.data)); } catch (e) {}
+  alumState = alumLoad();
+  alumSave();
+  alumJobConfirmOpen = null;
+  alumApplyState();
+  alumRenderJobs();
+}
+function alumRenderJobs() {
+  var host = document.getElementById('alum-jobs');
+  if (!host) return;
+  host.innerHTML = '';
+  var jobs = alumJobsLoad();
+  var newRow = document.createElement('div'); newRow.className = 'alum-jobs-new';
+  var inp = document.createElement('input');
+  inp.placeholder = 'اسم الشغلانة (اختياري)'; inp.id = 'alum-job-name-input';
+  var saveB = document.createElement('button');
+  saveB.type = 'button'; saveB.className = 'alum-btn-primary'; saveB.textContent = 'احفظ الشغل الحالي';
+  saveB.addEventListener('click', function () {
+    var n = inp.value.trim() || ('شغل ' + alumStamp(Date.now()));
+    alumSaveJob(n);
+    alumJobConfirmOpen = null;
+    alumRenderJobs();
+  });
+  newRow.appendChild(inp); newRow.appendChild(saveB);
+  host.appendChild(newRow);
+  if (!jobs.length) {
+    var em = document.createElement('div'); em.className = 'alum-jobs-empty';
+    em.textContent = 'مفيش شغل محفوظ لسه.';
+    host.appendChild(em);
+    return;
+  }
+  jobs.slice().reverse().forEach(function (job) {
+    var card = document.createElement('div'); card.className = 'alum-job';
+    var top = document.createElement('div'); top.className = 'alum-job-top';
+    var nm = document.createElement('div'); nm.className = 'alum-job-name'; nm.textContent = job.name;
+    var dt = document.createElement('div'); dt.className = 'alum-job-date'; dt.textContent = alumStamp(job.savedAt);
+    top.appendChild(nm); top.appendChild(dt);
+    card.appendChild(top);
+    var btns = document.createElement('div'); btns.className = 'alum-job-btns';
+    var openB = document.createElement('button');
+    openB.type = 'button'; openB.className = 'alum-mini';
+    if (alumJobConfirmOpen === job.id) {
+      openB.textContent = 'متأكد؟ هيستبدل الشغل الحالي';
+      openB.classList.add('alum-danger');
+    } else {
+      openB.textContent = 'افتح';
+    }
+    openB.addEventListener('click', function () {
+      if (alumJobConfirmOpen === job.id) { alumOpenJob(job.id); }
+      else { alumJobConfirmOpen = job.id; alumJobConfirmDelete = null; alumRenderJobs(); }
+    });
+    var renB = document.createElement('button');
+    renB.type = 'button'; renB.className = 'alum-mini'; renB.textContent = 'تسمية';
+    renB.addEventListener('click', function () {
+      alumJobRename = (alumJobRename === job.id) ? null : job.id;
+      alumRenderJobs();
+    });
+    var delB = document.createElement('button');
+    delB.type = 'button'; delB.className = 'alum-mini';
+    if (alumJobConfirmDelete === job.id) { delB.textContent = 'متأكد؟ امسح'; delB.classList.add('alum-danger'); }
+    else { delB.textContent = 'امسح'; delB.classList.add('alum-danger'); }
+    delB.addEventListener('click', function () {
+      if (alumJobConfirmDelete === job.id) {
+        alumJobsStore(alumJobsLoad().filter(function (j) { return j.id !== job.id; }));
+        alumJobConfirmDelete = null;
+      } else {
+        alumJobConfirmDelete = job.id; alumJobConfirmOpen = null;
+      }
+      alumRenderJobs();
+    });
+    btns.appendChild(openB); btns.appendChild(renB); btns.appendChild(delB);
+    card.appendChild(btns);
+    if (alumJobRename === job.id) {
+      var rr = document.createElement('div'); rr.className = 'alum-job-rename';
+      var ri = document.createElement('input'); ri.value = job.name;
+      var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'alum-mini'; rb.textContent = 'حفظ الاسم';
+      rb.addEventListener('click', function () {
+        var v = ri.value.trim();
+        if (v) {
+          var arr = alumJobsLoad();
+          arr.forEach(function (j) { if (j.id === job.id) j.name = v; });
+          alumJobsStore(arr);
+        }
+        alumJobRename = null;
+        alumRenderJobs();
+      });
+      rr.appendChild(ri); rr.appendChild(rb);
+      card.appendChild(rr);
+    }
+    host.appendChild(card);
+  });
+}
+
 // ================== التهيئة ==================
 function alumCollapseAll() {
   alumState.units.forEach(function (u) { u.collapsed = true; });
@@ -1822,6 +2093,9 @@ function alumStart() {
     alumSave(); alumRenderUnits(); alumRenderResults();
   });
   document.getElementById('alum-pdf-btn').addEventListener('click', alumExportPdf);
+  document.getElementById('alum-pdf-btn2').addEventListener('click', alumExportPdf);
+  alumInitTabs();
+  alumRenderJobs();
   alumRenderUnits();
   alumRenderClad();
   alumRenderPs();
