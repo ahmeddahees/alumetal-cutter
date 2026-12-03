@@ -388,7 +388,7 @@
   <div id="alum-results"></div>
   </div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 26</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 27</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -599,17 +599,13 @@ function alumCompute(state, s) {
       var two = p.sashes !== '1';
       frameArr.push({ unit: nm, label: 'حلق: عرض', len: w + ALUM_K.f, qty: 2 * n });
       frameArr.push({ unit: nm, label: 'حلق: ارتفاع', len: h + ALUM_K.f, qty: 2 * n });
-      if (two && (w !== 100 || h !== 100)) {
-        pending.push(nm + ' (عدد ' + n + '): دلفة وصداد وزجاج المفصلي الدرفتين' + (p.panda === 'yes' ? ' والباندا' : '') + ' متثبتين للمثال 100×100 بس — المقاس ده مستني تأكيد الخصومات، فمش داخلين في النتايج. (الحلق اتحسب وداخل في التوتال عادي.)');
-        return;
-      }
       var hw = two ? (w - ALUM_K.i) / 2 : w - ALUM_K.h;
       var hh = h - ALUM_K.h;
       var sad = h - ALUM_K.j;
       var gw = hw - ALUM_K.l, gh = hh - ALUM_K.l;
       var panda = p.panda === 'yes';
       var PANDA_DEDUCT = ALUM_K.m;
-      if (hw <= 0 || hh <= 0 || (two && sad <= 0) || ((two || (w === 50 && h === 100)) && (gw <= 0 || gh <= 0))) {
+      if (hw <= 0 || hh <= 0 || (two && sad <= 0) || gw <= 0 || gh <= 0) {
         invalid.push(nm + ' اتساب من الحساب: المقاسات صغيرة جدًا — راجع الارتفاع والعرض');
         return;
       }
@@ -633,10 +629,8 @@ function alumCompute(state, s) {
           psBakita.push({ unit: nm, label: 'باكيتا: ارتفاع — تقريبي', len: alumRound2(ph - ALUM_K.n), qty: 2 * sashCount * n });
           psBakita.push({ unit: nm, label: 'باكيتا: عرض — تقريبي', len: alumRound2(pw - ALUM_K.o), qty: 2 * sashCount * n });
         }
-      } else if (two || (w === 50 && h === 100)) {
-        glass.push({ unit: nm, w: gw, h: gh, qty: (two ? 2 : 1) * n });
       } else {
-        pending.push(nm + ' (عدد ' + n + '): خصم الزجاج متثبت للمثال 50×100 بس — الزجاج للمقاس ده مستني تأكيدك، فمش داخل في جدول الزجاج. (الدلفة والحلق اتحسبوا عادي.)');
+        glass.push({ unit: nm, w: gw, h: gh, qty: (two ? 2 : 1) * n });
       }
     } else if (p.kind === 'door') {
       var frameArr2 = p.frame === 'rev' ? psFrameRev : psFrameStd;
