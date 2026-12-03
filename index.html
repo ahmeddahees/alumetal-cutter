@@ -232,9 +232,12 @@
   .alum-app th, .alum-app td { padding: 8px 5px; }
   .alum-psrow { grid-template-columns: 1fr 1fr; padding: 10px; gap: 8px; }
   .alum-hero { padding: 18px 15px 16px; border-radius: 18px; }
-  .alum-piece { grid-template-columns: 1fr 1fr 70px auto; }
-  .alum-piece2 { grid-template-columns: 1fr 70px auto; }
-  .alum-piece4 { grid-template-columns: 1fr 1fr 60px 80px auto; gap: 6px; }
+  .alum-piece, .alum-piece2, .alum-piece4 { grid-template-columns: 1fr 1fr; gap: 10px 8px; }
+  .alum-piece > *, .alum-piece2 > *, .alum-piece4 > *, .alum-psrow > * { min-width: 0; }
+  .alum-piece2 > .alum-btn-ghost, .alum-piece4 > .alum-btn-ghost { grid-column: 1 / -1; }
+  .alum-piece > .alum-btn-ghost, .alum-piece2 > .alum-btn-ghost, .alum-piece4 > .alum-btn-ghost { min-height: 48px; width: 100%; }
+  .alum-field label { line-height: 1.3; display: flex; align-items: flex-end; }
+  .alum-field input, .alum-select { padding: 11px 10px; }
   .alum-piece5 { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .alum-app h1 { font-size: 20px; }
   .alum-app h2 { font-size: 16px; }
@@ -385,7 +388,7 @@
   <div id="alum-results"></div>
   </div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 24</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 26</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -1465,8 +1468,8 @@ function alumRenderOffcuts() {
 // جوانب: (الارتفاع − خصم) × (العمق − خصم)، عدد 2.
 // فواصل: نفس مقاس الجانب، عدد = عدد الفواصل.
 // ضلف دبل فايبر: (عرض الضلفة − فرق) × (ارتفاع الضلفة − فرق)، قطعتين لكل ضلفة (وشين).
-var ALUM_CLAD_COLORS = { tb: '#9ec9ab', side: '#a8c0e0', div: '#cbb9e0', back: '#dcc9a4', door: '#f0c194' };
-var ALUM_CLAD_NAMES = { tb: 'سطحية/أرضية', side: 'جانب', div: 'فاصل', back: 'ضهرية', door: 'ضلفة دبل فايبر' };
+var ALUM_CLAD_COLORS = { tb: '#9ec9ab', side: '#a8c0e0', div: '#cbb9e0', back: '#dcc9a4', door: '#f0c194', drw: '#d7a8b8' };
+var ALUM_CLAD_NAMES = { tb: 'سطحية/أرضية', side: 'جانب', div: 'فاصل', back: 'ضهرية', door: 'ضلفة دبل فايبر', drw: 'أرضية درج' };
 
 // أرقام المقاسات جوه جملة عربية بتتقلب في العرض، فبنعزلها باتجاه LTR
 function alumLtr(t) { return '\u202A' + t + '\u202C'; }
@@ -1521,11 +1524,25 @@ function alumCladPieces(s, cs) {
       if (bwB > 0 && bhB > 0) pieces.push({ ui: ui, key: 'back', label: ALUM_CLAD_NAMES.back, unit: name, w: bwB, h: bhB, qty: bk });
       else notes.push('«' + name + '»: مقاس الضهرية طلع صفر أو أقل — راجع العرض والارتفاع.');
     }
+    // أرضية الدرج: عرض فتحة الدرج − (2.6 علبة 2×8 + خصم إضافي) − 1، وعمق الوحدة − (2 خصم عمق + خصم إضافي) − 1.
+    // من غير فرق الحشو خالص، والعدد بيتبع عدد الأدراج في الوحدة.
+    (u.drawers || []).forEach(function (p) {
+      var ow = alumNum(p.w), n = alumCount(p.qty);
+      if (!(ow > 0 && n > 0)) return;
+      var fwD = alumRound2(ow - s.drawerDeduct - 1);
+      var fdD = alumRound2(d - s.drawerDepthDeduct - 1);
+      if (fwD > 0 && fdD > 0) pieces.push({ ui: ui, key: 'drw', label: ALUM_CLAD_NAMES.drw, unit: name, w: fwD, h: fdD, qty: n });
+      else notes.push('«' + name + '»: أرضية الدرج طلعت صفر أو أقل — راجع عرض فتحة الدرج وعمق الوحدة.');
+    });
     (u.doors || []).forEach(function (p) {
       var dw = alumNum(p.w), dh = alumNum(p.h), n = alumCount(p.qty);
       if (!(dw > 0 && dh > 0 && n > 0)) return;
       var fw = alumRound2(dw - cs.gap), fh = alumRound2(dh - cs.gap);
-      if (fw > 0 && fh > 0) pieces.push({ ui: ui, key: 'door', label: cs.faces > 1 ? 'ضلفة دبل فايبر' : 'ضلفة فايبر', unit: name, w: fw, h: fh, qty: cs.faces * n });
+      if (fw > 0 && fh > 0) {
+        var doorBase = cs.faces > 1 ? 'ضلفة دبل فايبر' : 'ضلفة فايبر';
+        var gapMm = alumFmt(alumRound2(cs.gap * 10));
+        pieces.push({ ui: ui, key: 'door', label: doorBase + ' (مخصوم ' + gapMm + ' مم من مقاس الضلفة في الطول والعرض)', unit: name, w: fw, h: fh, qty: cs.faces * n });
+      }
     });
   });
   return { pieces: pieces, notes: notes };
@@ -1813,11 +1830,22 @@ function alumCladSection(host, cp, cs, s) {
     'اللوح ' + alumDim(cs.boardL, cs.boardW) + ' سم، والقطع بتتوزع عليه بأقل خسارة. الرسم بيلف القطعة ٩٠° لو ده بيقلل الهالك، فلو اللوح عليه اتجاه (قشرة أو فيش) ومحتاج القطع تفضل في اتجاه واحد، خلي «تدوير القطع على اللوح» على «ممنوع». هالك القص ' + alumFmt(cs.kerf) + ' سم لكل قصة.'));
 
   var card = alumEl('div', 'alum-totals');
+  // ألواح الضلف لوحدها وألواح باقي الحشو لوحدهم، عشان يبان كل واحد لوحده
+  var doorPieces = cp.pieces.filter(function (p) { return p.key === 'door'; });
+  var restPieces = cp.pieces.filter(function (p) { return p.key !== 'door'; });
+  var doorPack = doorPieces.length ? (ALUM_CLAD_CACHE[sig + '|doors'] || alumPackBoards(doorPieces, cs.boardW, cs.boardL, cs.kerf, cs.rotate)) : null;
+  var restPack = restPieces.length ? (ALUM_CLAD_CACHE[sig + '|rest'] || alumPackBoards(restPieces, cs.boardW, cs.boardL, cs.kerf, cs.rotate)) : null;
+  if (doorPack) alumCladCachePut(sig + '|doors', doorPack);
+  if (restPack) alumCladCachePut(sig + '|rest', restPack);
+  var nbDoors = doorPack ? doorPack.boards.length : 0;
+  var nbRest = restPack ? restPack.boards.length : 0;
   var rows = [
     ['عدد قطع الحشو' + (partial ? ' (جزئي)' : ''), partial ? (String(placedQty) + ' من ' + qty) : String(qty)],
-    ['عدد الألواح' + (partial ? ' (جزئي)' : ''), nb ? (nb + ' لوح') : '—'],
-    ['هالك الألواح' + (partial ? ' (جزئي)' : ''), nb ? (alumFmt(waste) + ' سم² (' + pct + '%)') : '—']
+    ['عدد الألواح' + (partial ? ' (جزئي)' : ''), nb ? (nb + ' لوح') : '—']
   ];
+  if (nbDoors) rows.push(['ألواح الضلف لوحدها', nbDoors + ' لوح']);
+  if (nbRest) rows.push(['ألواح باقي الحشو لوحدها', nbRest + ' لوح']);
+  rows.push(['هالك الألواح' + (partial ? ' (جزئي)' : ''), nb ? (alumFmt(waste) + ' سم² (' + pct + '%)') : '—']);
   if (partial) rows.push(['قطع مش داخلة (أكبر من اللوح)', String(unplaced)]);
   rows.forEach(function (f) {
     var line = alumEl('div', 'alum-total-row');
@@ -1825,6 +1853,10 @@ function alumCladSection(host, cp, cs, s) {
     line.appendChild(alumEl('b', null, f[1]));
     card.appendChild(line);
   });
+  if (nbDoors && nbRest) {
+    card.appendChild(alumEl('div', 'alum-total-note',
+      'ألواح الضلف لوحدها وألواح باقي الحشو لوحدها ممكن يطلبوا ألواح أكتر من التوزيع المجمّع اللي فوق — الأرقام دي بتوريك تبدأ بأنهي لوح.'));
+  }
   host.appendChild(card);
 
   var table = alumEl('table');
@@ -1847,7 +1879,7 @@ function alumCladSection(host, cp, cs, s) {
   if (pack.boards.length) {
     host.appendChild(alumEl('h3', null, 'توزيع الحشو على الألواح'));
     var legend = alumEl('div', 'alum-legend');
-    ['tb', 'side', 'div', 'back', 'door'].forEach(function (k) {
+    ['tb', 'side', 'div', 'back', 'drw', 'door'].forEach(function (k) {
       var sp = alumEl('span');
       var sw = alumEl('i');
       sw.style.background = ALUM_CLAD_COLORS[k];
