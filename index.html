@@ -388,7 +388,7 @@
   <div id="alum-results"></div>
   </div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 28</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 29</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -914,9 +914,10 @@ function alumRenderUnits() {
       body.appendChild(alumEntriesSection(u.doors, 'doors',
         [{ key: 'w', label: 'عرض الضلفة (سم)' }, { key: 'h', label: 'ارتفاع الضلفة (سم)' }, { key: 'qty', label: 'العدد' },
          { key: 't', label: 'النوع', options: [['normal', 'عادي'], ['builtin', 'بلت إن']] },
-         { key: 'p', label: 'القطاع', options: [['fiber', 'دبل فايبر'], ['wide', 'دبل واسع']] }],
-        'أضف ضلفة', 'اكتب عرض وارتفاع الضلفة، والعدد افتراضي 1. كل ضلفة = قطعتين عرض + قطعتين ارتفاع. البيلت إن بيتحسب لها مقبض واحد بعرض الضلفة على أعواد الـ3 متر. «القطاع»: دبل فايبر (الافتراضي) أو دبل واسع بعود ٦ متر، وكل نوع بيتحسب في قسمه وبتوتاله لوحده.',
-        { w: '', h: '', qty: '1', t: 'normal', p: 'fiber' }));
+         { key: 'p', label: 'القطاع', options: [['fiber', 'دبل فايبر'], ['wide', 'دبل واسع']] },
+         { key: 'f', label: 'الوش', options: [['clad', 'كلادينج'], ['glass', 'زجاج']] }],
+        'أضف ضلفة', 'اكتب عرض وارتفاع الضلفة، والعدد افتراضي 1. كل ضلفة = قطعتين عرض + قطعتين ارتفاع. البيلت إن بيتحسب لها مقبض واحد بعرض الضلفة على أعواد الـ3 متر. «القطاع»: دبل فايبر (الافتراضي) أو دبل واسع بعود ٦ متر، وكل نوع بيتحسب في قسمه وبتوتاله لوحده. «الوش»: كلادينج (الافتراضي، بيدخل في تقسيم ألواح الحشو) أو زجاج (بيتحسب قطاع ألوميتال بس ومش بيدخل في تقسيم الألواح خالص).',
+        { w: '', h: '', qty: '1', t: 'normal', p: 'fiber', f: 'clad' }));
 
       // الأرفف: عرض + عمق يدوي (اختياري) + عدد
       body.appendChild(alumEl('h3', null, 'الأرفف'));
@@ -1489,7 +1490,7 @@ function alumCladSettings() {
 }
 
 function alumCladPieces(s, cs) {
-  var pieces = [], notes = [];
+  var pieces = [], notes = [], glass = 0, glassByUnit = {};
   (alumState.units || []).forEach(function (u, ui) {
     if (u.clad === '0') return;
     var w = alumNum(u.width), h = alumNum(u.height), d = alumNum(u.depth);
@@ -1538,6 +1539,12 @@ function alumCladPieces(s, cs) {
     (u.doors || []).forEach(function (p) {
       var dw = alumNum(p.w), dh = alumNum(p.h), n = alumCount(p.qty);
       if (!(dw > 0 && dh > 0 && n > 0)) return;
+      // ضلفة زجاج: بتتحسب قطاع ألوميتال بس، ومش بتنزل في تقسيم ألواح الكلادينج
+      if (p.f === 'glass') {
+        glass += n;
+        glassByUnit[ui] = (glassByUnit[ui] || 0) + n;
+        return;
+      }
       var fw = alumRound2(dw - cs.gap), fh = alumRound2(dh - cs.gap);
       if (fw > 0 && fh > 0) {
         var doorBase = cs.faces > 1 ? 'ضلفة دبل فايبر' : 'ضلفة فايبر';
@@ -1546,7 +1553,7 @@ function alumCladPieces(s, cs) {
       }
     });
   });
-  return { pieces: pieces, notes: notes };
+  return { pieces: pieces, notes: notes, glass: glass, glassByUnit: glassByUnit };
 }
 
 // توزيع القطع على ألواح: أكتر من ترتيب وأكتر من طريقة ملاءمة، وبنختار أقل عدد ألواح.
@@ -1848,6 +1855,7 @@ function alumCladSection(host, cp, cs, s) {
   if (nbRest) rows.push(['ألواح باقي الحشو لوحدها', nbRest + ' لوح']);
   rows.push(['هالك الألواح' + (partial ? ' (جزئي)' : ''), nb ? (alumFmt(waste) + ' سم² (' + pct + '%)') : '—']);
   if (partial) rows.push(['قطع مش داخلة (أكبر من اللوح)', String(unplaced)]);
+  if (cp.glass) rows.push(['ضلف زجاج مستبعدة من الألواح', cp.glass + ' ضلفة']);
   rows.forEach(function (f) {
     var line = alumEl('div', 'alum-total-row');
     line.appendChild(alumEl('span', null, f[0]));
@@ -1984,9 +1992,10 @@ function alumRefreshCladPreviews() {
     if (u.clad === '0') { el.textContent = 'الحشو مقفول للوحدة دي.'; return; }
     var list = byUnit[i] || [];
     if (!list.length) { el.textContent = 'مفيش مقاسات حشو لسه — اكتب العرض والارتفاع والعمق.'; return; }
+    var gtxt = (cp.glassByUnit && cp.glassByUnit[i]) ? '  ·  ضلف زجاج مستبعدة: ' + cp.glassByUnit[i] : '';
     el.textContent = list.map(function (p) {
       return p.label + ' ' + alumDim(p.w, p.h) + ' — عدد ' + p.qty;
-    }).join('  ·  ');
+    }).join('  ·  ') + gtxt;
   });
 }
 
