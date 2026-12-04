@@ -388,7 +388,7 @@
   <div id="alum-results"></div>
   </div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 27</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 28</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -509,7 +509,7 @@ function alumOff(s, key) {
   return out;
 }
 function alumCompute(state, s) {
-  var frame = [], frameNear = [], frameFar = [], doors = [], shelves = [], drawers = [], handles = [], invalid = [], pending = [];
+  var frame = [], frameNear = [], frameFar = [], doors = [], doorsWide = [], shelves = [], drawers = [], handles = [], invalid = [], pending = [];
   (state.units || []).forEach(function (u) {
     var name = (u.name || '').trim() || 'وحدة';
     var w = alumNum(u.width), h = alumNum(u.height), d = alumNum(u.depth);
@@ -530,8 +530,11 @@ function alumCompute(state, s) {
     (u.doors || []).forEach(function (p) {
       var dw = alumNum(p.w), dh = alumNum(p.h), n = alumCount(p.qty);
       if (dw > 0 && dh > 0 && n > 0) {
-        doors.push({ unit: name, label: 'ضلفة: عرض', len: dw, qty: 2 * n });
-        doors.push({ unit: name, label: 'ضلفة: ارتفاع', len: dh, qty: 2 * n });
+        // نوع القطاع: دبل فايبر (الافتراضي) أو دبل واسع بعود ٦ متر
+        var dWide = p.p === 'wide';
+        var dArr = dWide ? doorsWide : doors;
+        dArr.push({ unit: name, label: 'ضلفة: عرض', len: dw, qty: 2 * n });
+        dArr.push({ unit: name, label: 'ضلفة: ارتفاع', len: dh, qty: 2 * n });
         if (p.t === 'builtin') {
           handles.push({ unit: name, label: 'مقبض ضلفة بلت إن', len: dw, qty: n });
         }
@@ -663,6 +666,7 @@ function alumCompute(state, s) {
     frameNear: alumProfile(frameNear, s.stockLen, s.kerf, alumOff(s, 'frameNear')),
     frameFar: alumProfile(frameFar, s.stockLen, s.kerf, alumOff(s, 'frameFar')),
     doors: alumProfile(doors, s.stockLen, s.kerf, alumOff(s, 'doors')),
+    doorsWide: alumProfile(doorsWide, 600, s.kerf, alumOff(s, 'doorsWide')),
     shelves: alumProfile(shelves, s.stockLen, s.kerf),
     drawers: alumProfile(drawers, s.stockLen, s.kerf),
     handles: alumProfile(handles, s.handleStock, s.kerf, alumOff(s, 'handles')),
@@ -909,9 +913,10 @@ function alumRenderUnits() {
       body.appendChild(alumEl('h3', null, 'الضلف'));
       body.appendChild(alumEntriesSection(u.doors, 'doors',
         [{ key: 'w', label: 'عرض الضلفة (سم)' }, { key: 'h', label: 'ارتفاع الضلفة (سم)' }, { key: 'qty', label: 'العدد' },
-         { key: 't', label: 'النوع', options: [['normal', 'عادي'], ['builtin', 'بلت إن']] }],
-        'أضف ضلفة', 'اكتب عرض وارتفاع الضلفة، والعدد افتراضي 1. كل ضلفة = قطعتين عرض + قطعتين ارتفاع. البيلت إن بيتحسب لها مقبض واحد بعرض الضلفة على أعواد الـ3 متر.',
-        { w: '', h: '', qty: '1', t: 'normal' }));
+         { key: 't', label: 'النوع', options: [['normal', 'عادي'], ['builtin', 'بلت إن']] },
+         { key: 'p', label: 'القطاع', options: [['fiber', 'دبل فايبر'], ['wide', 'دبل واسع']] }],
+        'أضف ضلفة', 'اكتب عرض وارتفاع الضلفة، والعدد افتراضي 1. كل ضلفة = قطعتين عرض + قطعتين ارتفاع. البيلت إن بيتحسب لها مقبض واحد بعرض الضلفة على أعواد الـ3 متر. «القطاع»: دبل فايبر (الافتراضي) أو دبل واسع بعود ٦ متر، وكل نوع بيتحسب في قسمه وبتوتاله لوحده.',
+        { w: '', h: '', qty: '1', t: 'normal', p: 'fiber' }));
 
       // الأرفف: عرض + عمق يدوي (اختياري) + عدد
       body.appendChild(alumEl('h3', null, 'الأرفف'));
@@ -1022,7 +1027,8 @@ function alumTotalsSection(host, r, s) {
     ['العظم (الفريم والفواصل)', r.frame, s.stockLen, false, true],
     ['عود متقارب (الأعماق)', r.frameNear, s.stockLen, false, true, 'sep'],
     ['عود متباعد (الأعماق)', r.frameFar, s.stockLen, false, true, 'sep'],
-    ['الضلف', r.doors, s.stockLen, false, true],
+    ['الضلف (دبل فايبر)', r.doors, s.stockLen, false, true],
+    ['دلفة دبل واسع', r.doorsWide, 600, false, true],
     ['الأرفف', r.shelves, s.stockLen, false, true],
     ['الأدراج', r.drawers, s.stockLen, false, true],
     ['المقابض (بلت إن)', r.handles, s.handleStock, false, true],
@@ -1257,7 +1263,8 @@ function alumRenderResults() {
   alumProfileSection(host, 'قطاع العظم (الفريم والفواصل)', r.frame, null, '#4f8f7b');
   alumProfileSection(host, 'عود متقارب (الأعماق فقط)', r.frameNear, null, '#c9803f');
   alumProfileSection(host, 'عود متباعد (الأعماق فقط)', r.frameFar, null, '#3f7fc9');
-  alumProfileSection(host, 'قطاع الضلف', r.doors, null, '#d98a4e');
+  alumProfileSection(host, 'قطاع الضلف — دبل فايبر', r.doors, null, '#d98a4e');
+  alumProfileSection(host, 'قطاع دلفة دبل واسع (عود ٦ متر)', r.doorsWide, null, '#b5834f');
   alumProfileSection(host, 'الأرفف', r.shelves, null, '#7a7fc0');
   alumProfileSection(host, 'قطاع الأدراج علبة 2×8', r.drawers, null, '#c0657a');
   alumProfileSection(host, 'قطاع المقابض (بلت إن — أعواد ' + alumFmt(s.handleStock) + ' سم)', r.handles, null, '#3f6d5d');
@@ -1283,7 +1290,7 @@ function alumRenderResults() {
 
 // ================== بواقي الأعواد ==================
 var ALUM_OFF_SECTIONS = [
-  ['frame', 'العظم (الفريم والفواصل)'], ['frameNear', 'عود متقارب (الأعماق)'], ['frameFar', 'عود متباعد (الأعماق)'], ['doors', 'الضلف'], ['handles', 'المقابض (عود المقابض)'],
+  ['frame', 'العظم (الفريم والفواصل)'], ['frameNear', 'عود متقارب (الأعماق)'], ['frameFar', 'عود متباعد (الأعماق)'], ['doors', 'الضلف — دبل فايبر'], ['doorsWide', 'دلفة دبل واسع (عود ٦ متر)'], ['handles', 'المقابض (عود المقابض)'],
   ['psFrameSlide', 'PS حلق جرار'], ['psFrameStd', 'PS حلق معدول'], ['psFrameRev', 'PS حلق مقلوب'],
   ['psSashSlide', 'PS دلفة جرار'], ['psSashClosed', 'PS دلفة مقفول'], ['psSashOpen', 'PS دلفة مفتوح'],
   ['psKnife', 'PS سكينة'], ['psScreen', 'PS درفة سلك'], ['psSaddad', 'PS صداد'], ['psT', 'عود المونيه T'],
