@@ -202,6 +202,18 @@
 }
 .alum-profile .alum-caption { margin: 6px 0; }
 
+/* أقسام النتايج القابلة للطي (ساندوتش) */
+.alum-rcard .alum-profile-head { cursor: pointer; user-select: none; -webkit-user-select: none; flex-wrap: nowrap; }
+.alum-rcard .alum-profile-head h3 { flex: 1 1 auto; min-width: 0; }
+.alum-chev { font-size: 13px; color: #2e5b4f; margin-inline-start: 6px; transition: transform .15s ease; display: inline-block; }
+.alum-rcard.alum-closed .alum-chev { transform: rotate(-90deg); }
+.alum-rcard.alum-closed .alum-rcard-body { display: none; }
+.alum-rcol-actions { display: flex; gap: 10px; margin: 10px 0 2px; }
+.alum-rcol-actions button {
+  flex: 1; border: 1px solid var(--hairline); background: #fff; color: #2e5b4f;
+  border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 13.5px; font-weight: 700;
+}
+
 .alum-facts { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
 .alum-fact {
   background: var(--ground); border-radius: 12px; padding: 8px 14px; min-width: 100px;
@@ -388,7 +400,7 @@
   <div id="alum-results"></div>
   </div>
   <div class="alum-foot">المقاسات بتتحفظ على جهازك تلقائيًا.</div>
-  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 29</div>
+  <div class="alum-foot" id="alum-page-ver" style="font-size:11px;opacity:.7">نسخة الصفحة: 30</div>
   <div style="text-align:center;color:#8a817e;font-size:12px;padding:6px 0 14px;direction:ltr;">developed by ahmed mohamed dahees</div>
 </div>
 <div class="alum-print" id="alum-print"></div>
@@ -1216,6 +1228,96 @@ function alumResultsLocked() {
     return inApp;
   } catch (e) { return inApp; }
 }
+// ================== طي أقسام النتايج ==================
+var ALUM_RCOL_KEY = 'alumetal-calc.rcollapse.v1';
+var alumRCol = null;
+function alumRColState() {
+  if (!alumRCol) {
+    try { alumRCol = JSON.parse(localStorage.getItem(ALUM_RCOL_KEY) || '{}') || {}; } catch (e) { alumRCol = {}; }
+  }
+  return alumRCol;
+}
+function alumRColKey(t) { return String(t || '').replace(/[0-9٠-٩.]+/g, '#'); }
+function alumRColSave() { try { localStorage.setItem(ALUM_RCOL_KEY, JSON.stringify(alumRColState())); } catch (e) {} }
+function alumRColDefault(key) { return key === alumRColKey('التوتال الكامل'); }
+function alumRColOpen(key) {
+  var v = alumRColState()[key];
+  return v === undefined ? alumRColDefault(key) : v === 1;
+}
+function alumRColWire(card, head, key) {
+  card.setAttribute('data-rkey', key);
+  card.classList.toggle('alum-closed', !alumRColOpen(key));
+  head.addEventListener('click', function (ev) {
+    if (ev) ev.preventDefault();
+    var closed = card.classList.toggle('alum-closed');
+    alumRColState()[key] = closed ? 0 : 1;
+    alumRColSave();
+  });
+}
+function alumRColNewCard(title) {
+  var card = alumEl('div', 'alum-profile alum-rcard');
+  var head = alumEl('div', 'alum-profile-head');
+  head.appendChild(alumEl('h3', null, title));
+  head.appendChild(alumEl('span', 'alum-chev', '▾'));
+  var body = alumEl('div', 'alum-rcard-body');
+  card.appendChild(head);
+  card.appendChild(body);
+  return { card: card, head: head, body: body };
+}
+function alumCollapseResultSections(host) {
+  var kids = Array.prototype.slice.call(host.children);
+  var out = [], pending = null;
+  function flush() {
+    if (!pending) return;
+    var made = alumRColNewCard(pending.title);
+    made.card.setAttribute('data-rkey', alumRColKey(pending.title));
+    pending.items.forEach(function (it) { made.body.appendChild(it); });
+    out.push(made.card);
+    pending.made = made;
+    pending = null;
+  }
+  kids.forEach(function (el) {
+    if (el.tagName === 'H2' && el.textContent === 'النتايج') { flush(); out.push(el); return; }
+    if (el.tagName === 'H2') { flush(); pending = { title: el.textContent, items: [] }; return; }
+    if (el.classList && el.classList.contains('alum-profile')) {
+      flush();
+      var head = el.querySelector('.alum-profile-head');
+      if (!head) { out.push(el); return; }
+      var title = (head.querySelector('h3') || head).textContent || '';
+      var body = alumEl('div', 'alum-rcard-body');
+      Array.prototype.slice.call(el.children).forEach(function (ch) { if (ch !== head) body.appendChild(ch); });
+      el.appendChild(body);
+      head.appendChild(alumEl('span', 'alum-chev', '▾'));
+      el.classList.add('alum-rcard');
+      out.push(el);
+      el.setAttribute('data-rkey', alumRColKey(title));
+      return;
+    }
+    if (pending) { pending.items.push(el); return; }
+    out.push(el);
+  });
+  flush();
+  while (host.firstChild) host.removeChild(host.firstChild);
+  out.forEach(function (n) { host.appendChild(n); });
+  // اربط الطي/الفتح بعد ما الأقسام اتفصلت
+  Array.prototype.slice.call(host.querySelectorAll('.alum-rcard')).forEach(function (card) {
+    var key = card.getAttribute('data-rkey');
+    var head = card.querySelector('.alum-profile-head');
+    if (!key || !head) return;
+    alumRColWire(card, head, key);
+  });
+}
+function alumRColSetAll(open) {
+  var st = alumRColState();
+  Array.prototype.slice.call(document.querySelectorAll('#alum-results .alum-rcard')).forEach(function (card) {
+    var key = card.getAttribute('data-rkey');
+    if (!key) return;
+    st[key] = open ? 1 : 0;
+    card.classList.toggle('alum-closed', !open);
+  });
+  alumRColSave();
+}
+
 function alumRenderResults() {
   var oh = document.getElementById('alum-offcuts');
   if (!(oh && oh.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) alumRenderOffcuts();
@@ -1240,6 +1342,16 @@ function alumRenderResults() {
   var r = alumCompute(alumState, s);
   alumCladPieces(s, alumCladSettings());
   host.appendChild(alumEl('h2', null, 'النتايج'));
+  var rcolActs = alumEl('div', 'alum-rcol-actions');
+  var rcolOpen = alumEl('button', null, 'افتح الكل');
+  var rcolClose = alumEl('button', null, 'اقفل الكل');
+  rcolOpen.type = 'button';
+  rcolClose.type = 'button';
+  rcolOpen.addEventListener('click', function () { alumRColSetAll(true); });
+  rcolClose.addEventListener('click', function () { alumRColSetAll(false); });
+  rcolActs.appendChild(rcolOpen);
+  rcolActs.appendChild(rcolClose);
+  host.appendChild(rcolActs);
   if (alumQtyClamped) {
     host.appendChild(alumEl('div', 'alum-danger', 'فيه كمية أكبر من ' + ALUM_MAXQ + ' في خانة من الخانات، اتحسبت ' + ALUM_MAXQ + ' بس. راجع الكميات (غالبا رقم زيادة بالغلط) عشان التوتال يبقى صح.'));
   }
@@ -1286,6 +1398,7 @@ function alumRenderResults() {
   alumProfileSection(host, 'عود الجلسة', r.psJalsa, null, '#7a8a5a');
   alumGlassSection(host, r.glass);
   alumCladSection(host, alumCladPieces(s, alumCladSettings()), alumCladSettings(), s);
+  alumCollapseResultSections(host);
 }
 
 
@@ -2011,6 +2124,10 @@ function alumBuildPrintArea() {
   if (res && res.childNodes.length) {
     var copy = res.cloneNode(true);
     copy.removeAttribute('id');
+    // التصدير بيطلع كل الأقسام مفتوحة، مهما كان مقفول على الشاشة
+    Array.prototype.slice.call(copy.querySelectorAll('.alum-closed')).forEach(function (n) { n.classList.remove('alum-closed'); });
+    Array.prototype.slice.call(copy.querySelectorAll('.alum-chev')).forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+    Array.prototype.slice.call(copy.querySelectorAll('.alum-rcol-actions')).forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     var gl = copy.querySelectorAll('.alum-glass');
     for (var i = 0; i < gl.length; i++) gl[i].parentNode.removeChild(gl[i]);
     host.appendChild(copy);
